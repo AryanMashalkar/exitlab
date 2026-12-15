@@ -1,0 +1,33 @@
+workers 14, node v26.15.0, dt 0.002, v0 2
+live budget: {"barriers":2,"popSize":6,"initial":5,"generations":3,"trainSeeds":[1],"verifySeeds":[11],"finalists":2,"windowSec":40,"markSec":8,"minGain":0.03}; held-out seeds 211-220
+
+== Live-budget searches ==
+[  70 s] bend safety verify 0.618 recommended (14.2, 4.3, r 0.33) + (14.5, 2.3, r 0.33)
+[  70 s] hall safety verify 0.734 recommended (13.7, 7.4, r 0.29) + (12.5, 8.4, r 0.25)
+[  73 s] hall balanced verify 0.889 recommended (12.9, 7.6, r 0.47)
+[  74 s] auditorium safety verify 0.791 recommended (16.9, 7.3, r 0.53)
+[  77 s] bend balanced verify 0.824 recommended (14.2, 4.3, r 0.33) + (14.5, 2.3, r 0.33)
+[  78 s] auditorium balanced verify 0.906 recommended (17.1, 7.2, r 0.53)
+[  79 s] pinch safety verify 0.928 recommended (16.5, 8.2, r 0.30) + (15.6, 10.1, r 0.31)
+[  79 s] pinch balanced verify 0.952 recommended (16.5, 8.2, r 0.30) + (15.6, 10.1, r 0.31)
+
+== Held-out seeds 211-220, full evacuations ==
+
+-- hall: empty time 124.3 s, smoothed 4570 N/m, injured 39.6
+safety   (13.7, 7.4, r 0.29) + (12.5, 8.4, r 0.25)                  time -8.5% (0/10), smoothed 13.7% lower (8/10), injured 25.9 = 34.6% lower (10/10)
+balanced (12.9, 7.6, r 0.47)                                        time -3.3% (3/10), smoothed 20.0% lower (9/10), injured 26.3 = 33.6% lower (10/10)
+
+-- auditorium: empty time 104.9 s, smoothed 7943 N/m, injured 103.2
+safety   (16.9, 7.3, r 0.53)                                        time 7.4% (8/10), smoothed 25.0% lower (9/10), injured 63.8 = 38.2% lower (10/10)
+balanced (17.1, 7.2, r 0.53)                                        time 8.9% (9/10), smoothed 25.4% lower (10/10), injured 66.3 = 35.8% lower (10/10)
+
+-- bend: empty time 114.4 s, smoothed 4868 N/m, injured 43.5
+safety   (14.2, 4.3, r 0.33) + (14.5, 2.3, r 0.33)                  time -0.2% (4/10), smoothed 34.5% lower (10/10), injured 19.6 = 54.9% lower (10/10)
+balanced (14.2, 4.3, r 0.33) + (14.5, 2.3, r 0.33)                  time -0.2% (4/10), smoothed 34.5% lower (10/10), injured 19.6 = 54.9% lower (10/10)
+
+-- pinch: empty time 117.2 s, smoothed 4402 N/m, injured 31.8
+safety   (16.5, 8.2, r 0.30) + (15.6, 10.1, r 0.31)                 time -6.6% (1/10), smoothed 1.3% lower (6/10), injured 33.9 = -6.6% lower (3/10)
+balanced (16.5, 8.2, r 0.30) + (15.6, 10.1, r 0.31)                 time -6.6% (1/10), smoothed 1.3% lower (6/10), injured 33.9 = -6.6% lower (3/10)
+
+Stability on these runs: 120 runs, with NaN/wall escape/agents inside at cap: 0
+total 166 s -> sim/live-211-220.json

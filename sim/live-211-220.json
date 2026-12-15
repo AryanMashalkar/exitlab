@@ -1,0 +1,154 @@
+{
+ "budget": {
+  "barriers": 2,
+  "popSize": 6,
+  "initial": 5,
+  "generations": 3,
+  "trainSeeds": [
+   1
+  ],
+  "verifySeeds": [
+   11
+  ],
+  "finalists": 2,
+  "windowSec": 40,
+  "markSec": 8,
+  "minGain": 0.03
+ },
+ "seeds": "211-220",
+ "speed": 2,
+ "venues": [
+  {
+   "id": "hall",
+   "name": "Standard bottleneck hall",
+   "empty": {
+    "time": 124.3,
+    "smooth": 4570,
+    "injured": 39.6
+   },
+   "rows": [
+    {
+     "mode": "safety",
+     "layout": "2 barriers",
+     "time": "-8.5%",
+     "timeSeeds": "0/10",
+     "pressure": "13.7%",
+     "pressureSeeds": "8/10",
+     "injured": "25.9",
+     "injuredSeeds": "10/10",
+     "injuredCut": "34.6%"
+    },
+    {
+     "mode": "balanced",
+     "layout": "1 barrier",
+     "time": "-3.3%",
+     "timeSeeds": "3/10",
+     "pressure": "20.0%",
+     "pressureSeeds": "9/10",
+     "injured": "26.3",
+     "injuredSeeds": "10/10",
+     "injuredCut": "33.6%"
+    }
+   ]
+  },
+  {
+   "id": "auditorium",
+   "name": "Campus fest auditorium",
+   "empty": {
+    "time": 104.9,
+    "smooth": 7943,
+    "injured": 103.2
+   },
+   "rows": [
+    {
+     "mode": "safety",
+     "layout": "1 barrier",
+     "time": "7.4%",
+     "timeSeeds": "8/10",
+     "pressure": "25.0%",
+     "pressureSeeds": "9/10",
+     "injured": "63.8",
+     "injuredSeeds": "10/10",
+     "injuredCut": "38.2%"
+    },
+    {
+     "mode": "balanced",
+     "layout": "1 barrier",
+     "time": "8.9%",
+     "timeSeeds": "9/10",
+     "pressure": "25.4%",
+     "pressureSeeds": "10/10",
+     "injured": "66.3",
+     "injuredSeeds": "10/10",
+     "injuredCut": "35.8%"
+    }
+   ]
+  },
+  {
+   "id": "bend",
+   "name": "Nightclub corridor bend",
+   "empty": {
+    "time": 114.4,
+    "smooth": 4868,
+    "injured": 43.5
+   },
+   "rows": [
+    {
+     "mode": "safety",
+     "layout": "2 barriers",
+     "time": "-0.2%",
+     "timeSeeds": "4/10",
+     "pressure": "34.5%",
+     "pressureSeeds": "10/10",
+     "injured": "19.6",
+     "injuredSeeds": "10/10",
+     "injuredCut": "54.9%"
+    },
+    {
+     "mode": "balanced",
+     "layout": "2 barriers",
+     "time": "-0.2%",
+     "timeSeeds": "4/10",
+     "pressure": "34.5%",
+     "pressureSeeds": "10/10",
+     "injured": "19.6",
+     "injuredSeeds": "10/10",
+     "injuredCut": "54.9%"
+    }
+   ]
+  },
+  {
+   "id": "pinch",
+   "name": "Concourse pinch gate",
+   "empty": {
+    "time": 117.2,
+    "smooth": 4402,
+    "injured": 31.8
+   },
+   "rows": [
+    {
+     "mode": "safety",
+     "layout": "2 barriers",
+     "time": "-6.6%",
+     "timeSeeds": "1/10",
+     "pressure": "1.3%",
+     "pressureSeeds": "6/10",
+     "injured": "33.9",
+     "injuredSeeds": "3/10",
+     "injuredCut": "-6.6%"
+    },
+    {
+     "mode": "balanced",
+     "layout": "2 barriers",
+     "time": "-6.6%",
+     "timeSeeds": "1/10",
+     "pressure": "1.3%",
+     "pressureSeeds": "6/10",
+     "injured": "33.9",
+     "injuredSeeds": "3/10",
+     "injuredCut": "-6.6%"
+    }
+   ]
+  }
+ ]
+}

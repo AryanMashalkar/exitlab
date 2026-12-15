@@ -15,17 +15,18 @@
     { id: 'pinch', name: 'Concourse Pinch Gate (control)', note: '200 people; a barrier rarely helps here' },
   ];
   const MODE_NAME = { safety: 'cut crush', balanced: 'balanced', speed: 'exit time' };
-  const MINUS = '−';
+  const MINUS = '−', TIMES = '×';
   const MODE_NOTE = { safety: 'Lowers pressure and injuries. Time may rise a little.', balanced: 'Weighs exit time and crush together.', speed: 'Exit time only. Gains are small and venue-dependent.' };
 
   const state = {
     presetId: 'auditorium', mode: 'balanced', speed: 2.0, seed: 211,
-    circles: [], source: 'recorded', selected: -1, evolved: null, evolvedNote: '',
-    playing: true, finished: false, rate: 1, compare: false, compareLeft: 'empty', heat: false,
+    circles: [], source: 'verified', selected: -1, evolved: null, evolvedNote: '',
+    playing: true, finished: false, rate: 2, rateChosen: false, compare: false, compareLeft: 'empty', heat: false,
     results: {}, running: false, busy: false, ghosts: [], dragging: false, illegal: null, behind: false,
   };
   const slots = [];  // one per visible canvas: { kind, circles, sim, heat, arrows, renderer, ... }
-  let pool = null, rebuildTimer = 0, statusTimer = 0;
+  let pool = null, rebuildTimer = 0, statusTimer = 0, autoTimer = 0, evalPromise = null, evolveQueued = false;
+  const meter = { sim: 0, wall: 0 };  // simulated seconds actually advanced per wall second, for the device-limit note
   const debug = { frames: 0, frameMs: [], stepMs: [], evolve: null, evolveRuns: [] };
   window.ExitLabDebug = debug;
 
@@ -36,7 +37,7 @@
   const copy = (c) => c.map((b) => ({ x: b.x, y: b.y, r: b.r }));
   const fmt = {
     t: (v) => `${v.toFixed(1)} s`,
-    p: (v) => `${Math.round(v).toLocaleString('en-US')} N/m`,
+    p: (v) => Math.round(v).toLocaleString('en-US'),
     n: (v) => `${Math.round(v)}`,
   };
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -54,7 +55,7 @@
   function kindName(kind) {
     if (kind === 'empty') return 'Empty room';
     if (kind === 'evolved') return 'Evolved layout';
-    if (state.source === 'recorded' && state.circles.length) return `Recorded ${MODE_NAME[state.mode]} layout`;
+    if (state.source === 'verified' && state.circles.length) return `Verified ${MODE_NAME[state.mode]} layout (10-seed offline)`;
     return state.circles.length ? 'My layout' : 'My layout (no barriers)';
   }
   function buildSims() {
@@ -90,12 +91,12 @@
   }
 
   // ---------------------------------------------------------------- playback loop
-  let last = performance.now(), acc = 0, lastLabel = 0;
+  let last = performance.now(), acc = 0;
   function frame(now) {
     const wall = Math.min(0.1, (now - last) / 1000);
     debug.frames++; if (debug.frameMs.length < 4000) debug.frameMs.push(now - last);
     last = now;
-    let stepped = false;
+    let stepped = false, stepsDone = 0;
     const active = slots.filter((s) => s.sim.escaped < s.sim.n && s.sim.time < 300);
     if (state.playing && !state.dragging && !state.busy && active.length) {
       acc += wall * SIM_PER_SEC * state.rate;
@@ -109,7 +110,7 @@
         done += chunk;
         if (performance.now() - t0 > FRAME_BUDGET_MS) break;
       }
-      stepped = done > 0;
+      stepped = done > 0; stepsDone = done;
       state.behind = done < want * 0.9;
       acc = 0;
       if (debug.stepMs.length < 4000) debug.stepMs.push(performance.now() - t0);
@@ -127,7 +128,15 @@
     if (slots.length && !active.length && !state.finished && slots.every((s) => s.sim.escaped >= s.sim.n || s.sim.time >= 300)) {
       state.finished = true; state.playing = false; updatePlayLabel(); say(describe());
     }
-    if (stepped && now - lastLabel > 1000) { lastLabel = now; if (state.behind) say('Playback is limited by this device, so higher speeds will not play faster than shown.'); }
+    if (stepped) {
+      meter.sim += stepsDone * DT; meter.wall += wall;
+      if (meter.wall >= 1.5) {
+        const got = meter.sim / meter.wall / SIM_PER_SEC, limited = state.rateChosen && got < state.rate * 0.9;
+        $('rateNote').hidden = !limited;
+        if (limited) $('rateNote').textContent = `Device-limited to ~${got.toFixed(1)}${TIMES}`;
+        meter.sim = meter.wall = 0;
+      }
+    }
     requestAnimationFrame(frame);
   }
 
@@ -294,7 +303,7 @@
       tr.append(th);
       const wait = state.running ? 'running' : '—';
       const base = key === 'empty' ? undefined : e;
-      tr.append(cell(r && r.time, r ? fmt.t(r.time) : '', base && base.time, wait), cell(r && r.smooth, r ? fmt.p(r.smooth) : '', base && base.smooth, wait), cell(r && r.injured, r ? fmt.n(r.injured) : '', base && base.injured, wait));
+      tr.append(cell(r && r.time, r ? r.time.toFixed(1) : '', base && base.time, wait), cell(r && r.smooth, r ? fmt.p(r.smooth) : '', base && base.smooth, wait), cell(r && r.injured, r ? fmt.n(r.injured) : '', base && base.injured, wait));
       body.append(tr);
     }
   }
@@ -314,7 +323,7 @@
     const key = state.results.evolved && state.evolved ? 'evolved' : 'yours';
     const j = judge(key);
     const words = (x, up, down) => `${Math.abs(Math.round(x * 100))}% ${x >= 0 ? down : up}`;
-    const who = key === 'evolved' ? 'Evolved' : 'Your';
+    const who = key === 'evolved' ? 'Evolved' : (state.source === 'verified' && state.circles.length ? 'Verified' : 'Your');
     if (j) {
       const detail = `${who} layout vs empty on seed ${state.seed}: crush ${words(j.crush, 'higher', 'lower')}, injuries ${words(j.inj, 'higher', 'lower')}, time ${words(j.time, 'longer', 'shorter')}.`;
       const anyBetter = j.crush >= 0.05 || j.inj >= 0.05 || j.time >= 0.03;
@@ -339,34 +348,47 @@
     v.hidden = false;
   }
 
-  async function runEvaluation() {
-    if (state.running || state.busy) return;
+  // What the results depend on. A run that finishes after any of these changed is thrown away and redone.
+  const signature = () => [state.presetId, state.seed, state.speed, JSON.stringify(state.circles), JSON.stringify(state.evolved)].join('|');
+  function runEvaluation() {
+    if (state.busy) return evalPromise;
+    if (!evalPromise) evalPromise = evaluate().finally(() => { evalPromise = null; });
+    return evalPromise;
+  }
+  // Runs the empty room, the current layout and (if there is one) the evolved layout on the current seed, in the worker pool.
+  function autoEvaluate(delay = 500) { clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (!state.busy) runEvaluation(); }, delay); }
+  async function evaluate() {
     state.running = true; renderBarriers();
     renderResults();
-    const t0 = performance.now();
+    const t0 = performance.now(), before = signature();
+    let stale = false;
     try {
       const p = getPool(), keys = ['empty', 'yours', ...(state.evolved ? ['evolved'] : [])];
       const circ = { empty: [], yours: state.circles, evolved: state.evolved };
       const out = await Promise.all(keys.map((k) => p.run(job(circ[k]))));
-      keys.forEach((k, i) => { state.results[k] = out[i]; });
-      debug.evaluate = { ms: performance.now() - t0, runs: keys.length, workers: p.size };
-      say(`Evaluated ${keys.length} layouts on seed ${state.seed} in ${((performance.now() - t0) / 1000).toFixed(1)} s using ${Math.min(p.size, keys.length)} of ${p.size} workers.`);
-    } catch (err) { flash(`Evaluation failed: ${err.message}`); }
-    state.running = false; renderBarriers(); renderResults(); showVerdict();
+      if (signature() !== before) stale = true;
+      else { keys.forEach((k, i) => { state.results[k] = out[i]; }); debug.evaluate = { ms: performance.now() - t0, runs: keys.length, workers: p.size }; }
+    } catch (err) { if (!/pool terminated|pool closed/.test(err.message)) flash(`Evaluation failed: ${err.message}`); }
+    state.running = false; renderBarriers();
+    if (stale && !state.busy) return evaluate();
+    renderResults(); showVerdict();
   }
 
   // ---------------------------------------------------------------- evolve
   function setBusy(on) {
     state.busy = on;
     document.querySelectorAll('.setup input, .setup button, .setup select, #seedUp, #seedDown').forEach((n) => { n.disabled = on; });
-    $('evolveBtn').disabled = on; $('stopBtn').hidden = !on; $('runBtn').disabled = on;
+    $('evolveBtn').disabled = on; $('loadVerified').disabled = on; $('stopBtn').hidden = !on; $('runBtn').disabled = on;
     $('evolveBox').hidden = false;
     if (!on) { document.querySelectorAll('.setup input, .setup button, .setup select').forEach((n) => { n.disabled = false; }); renderBarriers(); }
     updateEditable();
   }
 
   async function evolve() {
-    if (state.busy || state.running) return;
+    if (state.busy || evolveQueued) return;
+    evolveQueued = true;
+    if (evalPromise) await evalPromise;
+    evolveQueued = false;
     stopPool(); pool = new ExitPool(poolSize());
     const p = pool, p0 = preset(), mode = state.mode, speed = state.speed;
     const stats = { gen: 0, tested: 0, t0: performance.now(), firstMs: null, best: null, stopped: false };
@@ -419,13 +441,14 @@
   function stopPool() { if (pool) { pool.terminate(); pool = null; } }
 
   // ---------------------------------------------------------------- setup controls
-  function recorded() { const r = PROOF.RECORDED[state.presetId]; return copy((r && r[state.mode]) || []); }
+  function verifiedLayout() { const r = PROOF.RECORDED[state.presetId]; return copy((r && r[state.mode]) || []); }
   function resetAll(layoutFrom) {
     state.results = {}; state.evolved = null; state.evolveAbstained = false; state.evolvedNote = ''; state.selected = -1; state.ghosts = [];
-    if (layoutFrom === 'recorded') { state.circles = recorded(); state.source = 'recorded'; }
+    if (layoutFrom === 'verified') { state.circles = verifiedLayout(); state.source = 'verified'; state.selected = state.circles.length ? 0 : -1; }
     $('verdict').hidden = true;
     state.playing = true;
     buildSims(); renderBarriers(); renderResults(); say(describe());
+    autoEvaluate();
   }
 
   function buildVenues() {
@@ -433,23 +456,26 @@
     VENUES.forEach((v, i) => {
       const lab = el('label', 'choice'), inp = el('input'); inp.type = 'radio'; inp.name = 'venue'; inp.value = v.id; inp.checked = i === 0;
       lab.append(inp, el('span', 'choice-main', v.name), el('span', 'choice-note', v.note));
-      inp.addEventListener('change', () => { state.presetId = v.id; $('venueNote').textContent = v.note; resetAll('recorded'); heatReset(); });
+      inp.addEventListener('change', () => { state.presetId = v.id; $('venueNote').textContent = v.note; resetAll('verified'); heatReset(); });
       wrap.append(lab);
     });
   }
   const heatReset = () => slots.forEach((s) => { s.heat = R.createHeat(s.cfg); });
 
   function buildProof() {
-    const body = $('proofBody');
+    fillProofTable($('proofBody'), PROOF.HELD_OUT);
+    fillProofTable($('liveBody'), PROOF.LIVE || []);
+    drawCurve();
+  }
+  function fillProofTable(body, venues) {
     const row = (cls, cells, head) => { const tr = el('tr', cls); cells.forEach((c, i) => { const td = el(i === 0 && head ? 'th' : 'td', i > 2 ? 'r num' : '', c); if (i === 0 && head) td.scope = 'row'; tr.append(td); }); body.append(tr); };
-    for (const v of PROOF.HELD_OUT) {
+    for (const v of venues) {
       const ctrl = v.id === 'pinch' ? 'control' : '';
       row(`zone ${ctrl}`, [v.name, 'Empty room', 'no barrier', `${v.empty.time.toFixed(1)} s`, `${v.empty.smooth.toLocaleString('en-US')} N/m`, `${v.empty.injured.toFixed(1)}`], true);
       for (const r of v.rows) {
         row(ctrl, ['', r.mode === 'safety' ? 'Cut crush' : r.mode === 'balanced' ? 'Balanced' : 'Exit time', r.layout, `${r.time.replace('-', MINUS)} · ${r.timeSeeds}`, `${r.pressure.replace('-', MINUS)} · ${r.pressureSeeds}`, `${r.injured} · ${r.injuredSeeds}`], false);
       }
     }
-    drawCurve();
   }
   function drawCurve() {
     const NS = 'http://www.w3.org/2000/svg', svg = $('curve'), W = 360, H = 230, m = { l: 34, r: 34, t: 26, b: 36 };
@@ -472,20 +498,29 @@
   }
 
   function bind() {
-    document.querySelectorAll('input[name="mode"]').forEach((i) => i.addEventListener('change', () => { state.mode = i.value; $('modeNote').textContent = MODE_NOTE[i.value]; resetAll('recorded'); }));
+    document.querySelectorAll('input[name="mode"]').forEach((i) => i.addEventListener('change', () => { state.mode = i.value; $('modeNote').textContent = MODE_NOTE[i.value]; resetAll('verified'); }));
     $('speed').addEventListener('input', (e) => {
       state.speed = Number(e.target.value); $('speedOut').textContent = `${state.speed.toFixed(1)} m/s`;
       state.results = {}; state.evolved = null; state.evolveAbstained = false; state.compare = false; $('compareToggle').checked = false;
-      $('verdict').hidden = true; state.playing = true; renderResults(); scheduleRebuild(); say(describe());
+      $('verdict').hidden = true; state.playing = true; renderResults(); scheduleRebuild(); say(describe()); autoEvaluate(700);
     });
-    const setSeed = (v) => { state.seed = Math.max(1, Math.min(9999, Math.round(v) || 211)); $('seed').value = state.seed; state.results = {}; $('verdict').hidden = true; state.playing = true; renderResults(); scheduleRebuild(); say(describe()); };
+    const setSeed = (v) => { state.seed = Math.max(1, Math.min(9999, Math.round(v) || 211)); $('seed').value = state.seed; state.results = {}; $('verdict').hidden = true; state.playing = true; renderResults(); scheduleRebuild(); say(describe()); autoEvaluate(); };
     $('seed').addEventListener('change', (e) => setSeed(Number(e.target.value)));
     $('seedUp').addEventListener('click', () => setSeed(state.seed + 1));
     $('seedDown').addEventListener('click', () => setSeed(state.seed - 1));
     $('addBarrier').addEventListener('click', () => addBarrier());
     $('removeBarrier').addEventListener('click', removeSelected);
     $('clearBarriers').addEventListener('click', () => { state.circles = []; state.selected = -1; layoutChanged(); });
-    $('loadRecorded').addEventListener('click', () => { state.circles = recorded(); state.selected = -1; layoutChanged('recorded'); if (!state.circles.length) flash('The offline search abstained for this venue and objective: its recorded answer is no barrier.'); });
+    $('loadVerified').addEventListener('click', () => {
+      state.circles = verifiedLayout(); state.selected = state.circles.length ? 0 : -1;
+      state.compare = true; $('compareToggle').checked = true;
+      if (state.evolved) state.compareLeft = 'yours';
+      layoutChanged('verified');
+      if (state.circles.length) say(state.evolved ? 'Left: the verified layout from the offline search. Right: your live Evolve result. Same crowd, same seed.' : 'Left: the empty room. Right: the verified layout from the offline search, tested on 10 unseen seeds. Same crowd, same seed.');
+      else flash('The offline search abstained for this venue and objective: the verified answer is no barrier.');
+      autoEvaluate(300);
+    });
+    $('openProof').addEventListener('click', () => { if ($('proof').hidden) $('proofToggle').click(); else $('proof').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     $('radius').addEventListener('input', (e) => {
       if (state.selected < 0) return;
       const next = copy(state.circles); next[state.selected].r = Number(e.target.value);
@@ -495,7 +530,7 @@
     $('playBtn').addEventListener('click', () => { if (state.finished) { buildSims(); state.playing = true; } else state.playing = !state.playing; updatePlayLabel(); });
     $('resetBtn').addEventListener('click', () => { buildSims(); heatReset(); say(describe()); });
     document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
-      state.rate = Number(b.dataset.rate);
+      state.rate = Number(b.dataset.rate); state.rateChosen = true; meter.sim = meter.wall = 0; $('rateNote').hidden = true;
       document.querySelectorAll('.seg-btn').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
     }));
     $('heatToggle').addEventListener('change', (e) => { state.heat = e.target.checked; });
@@ -518,13 +553,14 @@
 
   function init() {
     buildVenues(); buildProof(); bind();
-    state.circles = recorded();
+    state.circles = verifiedLayout(); state.selected = state.circles.length ? 0 : -1;
     $('venueNote').textContent = VENUES[0].note; $('modeNote').textContent = MODE_NOTE[state.mode];
     state.compare = window.innerWidth > 760;
     $('compareToggle').checked = state.compare;
     $('seed').value = state.seed;
     buildSims(); renderBarriers(); renderResults();
-    say(state.compare ? 'Left: the empty room. Right: the recorded balanced layout from the offline search. Same crowd, same seed. Crimson means people are being crushed.' : describe());
+    say(state.compare ? 'Left: the empty room. Right: the verified balanced layout from the offline search, tested on 10 unseen seeds. Same crowd, same seed. Crimson means people are being crushed.' : describe());
+    autoEvaluate(800);
     requestAnimationFrame(frame);
   }
   init();

@@ -164,3 +164,42 @@ test('held-out table: 4 venues x 3 objectives, the headline ranges and the pinch
   assert.equal(bal('bend').time, '5.4%'); assert.equal(bal('bend').timeSeeds, '8/10');
   assert.equal(PROOF.CURVE.reduce((m, c) => (c.time < m.time ? c : m)).speed, 2, 'fastest at 2 m/s');
 });
+
+test('live-search table: 4 venues x (safety, balanced), same shape as the offline table, honest about pinch', () => {
+  assert.equal(PROOF.LIVE.length, 4);
+  for (const v of PROOF.LIVE) {
+    assert.deepEqual(v.rows.map((r) => r.mode), ['safety', 'balanced']);
+    const off = PROOF.HELD_OUT.find((o) => o.id === v.id);
+    assert.deepEqual(v.empty, off.empty, 'same empty-room baseline on the same seeds');
+    for (const r of v.rows) for (const k of ['layout', 'time', 'timeSeeds', 'pressure', 'pressureSeeds', 'injured', 'injuredSeeds']) assert.equal(typeof r[k], 'string', `${v.id}.${r.mode}.${k}`);
+  }
+  const pinch = PROOF.LIVE.find((v) => v.id === 'pinch');
+  assert.ok(pinch.rows.every((r) => parseFloat(r.time) < 0), 'live pinch layouts were slower: the table must say so');
+});
+
+test('vercel.json sends exactly the CSP that serve.js sends, plus nosniff', () => {
+  const v = JSON.parse(read('vercel.json'));
+  const h = Object.fromEntries(v.headers[0].headers.map((x) => [x.key, x.value]));
+  assert.equal(h['Content-Security-Policy'], serve.CSP);
+  assert.equal(h['X-Content-Type-Options'], 'nosniff');
+  assert.equal(v.headers[0].source, '/(.*)');
+});
+
+test('static hosting: the worker and its imports use relative paths, so a sub-path host (GitHub Pages) works', () => {
+  assert.ok(!/new Worker\(\s*['"`]\//.test(read('ui/pool.js')), 'absolute worker URL');
+  assert.match(read('ui/pool.js'), /url = 'ui\/worker\.js'/);
+  assert.match(read('ui/worker.js'), /importScripts\('\.\.\/sim\/engine\.js', '\.\.\/sim\/presets\.js'\)|importScripts\('\.\.\/sim\/engine\.js','\.\.\/sim\/presets\.js'\)/);
+  const html = read('index.html');
+  assert.ok(!/(src|href)="\//.test(html), 'root-absolute asset URL in index.html');
+  assert.ok(!/url\(["']?\//.test(read('style.css')), 'root-absolute url() in style.css');
+});
+
+test('index.html: Results sit in the right rail next to Evolve; button and canvas names say "verified"', () => {
+  const html = read('index.html');
+  const rail = html.slice(html.indexOf('class="rail evolve-rail"'), html.indexOf('</section>', html.indexOf('class="rail evolve-rail"')));
+  assert.ok(rail.includes('id="resultsBlock"') && rail.includes('id="runBtn"') && rail.includes('id="evolveBtn"') && rail.includes('id="loadVerified"'));
+  assert.ok(!/Recorded/.test(html) && !/Recorded/.test(read('ui/app.js')), 'old "Recorded" wording');
+  assert.match(read('ui/app.js'), /Verified \$\{MODE_NAME\[state\.mode\]\} layout \(10-seed offline\)/);
+  assert.ok(!/drawer below/.test(html), 'stale "drawer below" pointer');
+  assert.match(html, /data-rate="2" aria-pressed="true"/);
+});
