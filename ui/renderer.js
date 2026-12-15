@@ -22,6 +22,13 @@
     return `rgb(${STOPS.at(-1)[1]})`;
   }
 
+  // Heat colour: a little time above the injury threshold is gold, a lot is crimson.
+  const HEAT = [[0, [226, 168, 40, 0.34]], [1.5, [217, 108, 30, 0.58]], [4, [179, 38, 30, 0.82]]];
+  function heatColor(v) {
+    let i = 1; while (i < HEAT.length - 1 && v > HEAT[i][0]) i++;
+    const [v0, c0] = HEAT[i - 1], [v1, c1] = HEAT[i], t = Math.max(0, Math.min(1, (v - v0) / (v1 - v0)));
+    return `rgba(${mix(c0[0], c1[0], t)},${mix(c0[1], c1[1], t)},${mix(c0[2], c1[2], t)},${(c0[3] + (c1[3] - c0[3]) * t).toFixed(2)})`;
+  }
   const HEAT_CELL = 0.25;
   function createHeat(cfg) {
     const nx = Math.ceil(cfg.width / HEAT_CELL), ny = Math.ceil(cfg.height / HEAT_CELL);
@@ -127,7 +134,7 @@
         for (let cy = 0; cy < heat.ny; cy++) for (let cx = 0; cx < heat.nx; cx++) {
           const v = heat.data[cy * heat.nx + cx];
           if (!v) continue;
-          ctx.fillStyle = `rgba(179,38,30,${Math.min(0.8, 0.16 + v / 5)})`;
+          ctx.fillStyle = heatColor(v);
           ctx.fillRect(X(cx * HEAT_CELL), Y(cy * HEAT_CELL), S(HEAT_CELL) + 0.5, S(HEAT_CELL) + 0.5);
         }
       }
@@ -142,13 +149,33 @@
       }
       ctx.restore();
 
+      // Outside the door: a pale green safe zone with a soft glow, so people visibly escape into safety.
+      {
+        const gx = X(cfg.width), gy = Y(cfg.exit.y), gr = S(2.9);
+        const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+        g.addColorStop(0, 'rgba(19,138,82,0.34)'); g.addColorStop(1, 'rgba(19,138,82,0)');
+        ctx.save(); ctx.beginPath(); ctx.rect(gx, Y(0), gr + S(0.5), S(cfg.height)); ctx.clip();
+        ctx.fillStyle = g; ctx.fillRect(gx, gy - gr, gr, 2 * gr);
+        ctx.fillStyle = 'rgba(19,138,82,0.13)'; ctx.fillRect(gx, Y(lo), S(2.4), S(hi - lo));
+        ctx.restore();
+      }
+
       // Candidate ghosts from a running search, then real barriers.
       for (const g of ghosts) ring(g, true, g.best ? OWNER.evolved : SLATE, g.best ? OWNER_SOFT.evolved : null);
       circles.forEach((c, i) => {
         ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), S(c.r), 0, Math.PI * 2);
         ctx.fillStyle = own; ctx.fill();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * u; ctx.stroke();
-        if (i === selected && editable) ring({ x: c.x, y: c.y, r: c.r + 0.16 }, true, own, OWNER_SOFT[kind] || OWNER_SOFT.yours);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5 * u; ctx.stroke();
+        ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), S(c.r) + 1.6 * u, 0, Math.PI * 2); ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * u; ctx.stroke();
+        ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), S(c.r) * 0.5, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
+        ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), Math.max(1.5 * u, S(c.r) * 0.14), 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+        if (i === selected && editable) {
+          ring({ x: c.x, y: c.y, r: c.r + 0.2 }, true, own, OWNER_SOFT[kind] || OWNER_SOFT.yours);
+          const k = S(c.r + 0.2) + 4 * u; ctx.strokeStyle = own; ctx.lineWidth = 1.5 * u; ctx.beginPath();
+          ctx.moveTo(X(c.x) - k, Y(c.y)); ctx.lineTo(X(c.x) - S(c.r) * 0.62, Y(c.y)); ctx.moveTo(X(c.x) + S(c.r) * 0.62, Y(c.y)); ctx.lineTo(X(c.x) + k, Y(c.y));
+          ctx.moveTo(X(c.x), Y(c.y) - k); ctx.lineTo(X(c.x), Y(c.y) - S(c.r) * 0.62); ctx.moveTo(X(c.x), Y(c.y) + S(c.r) * 0.62); ctx.lineTo(X(c.x), Y(c.y) + k);
+          ctx.stroke();
+        }
       });
       if (illegal) ring(illegal, true, CRIMSON, 'rgba(179,38,30,0.12)');
 
@@ -159,6 +186,7 @@
           ctx.beginPath(); ctx.arc(X(sim.x[i]), Y(sim.y[i]), S(sim.r[i]), 0, Math.PI * 2);
           ctx.fillStyle = crushColor(sim.pressure[i]); ctx.fill();
           ctx.strokeStyle = 'rgba(22,33,58,0.5)'; ctx.lineWidth = 0.75 * u; ctx.stroke();
+          if (sim.pressure[i] > 1600) { ctx.beginPath(); ctx.arc(X(sim.x[i]), Y(sim.y[i]), S(sim.r[i]) + 1.6 * u, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(179,38,30,0.9)'; ctx.lineWidth = 1.4 * u; ctx.stroke(); }
         }
       }
 

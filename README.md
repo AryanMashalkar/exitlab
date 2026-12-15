@@ -1,5 +1,9 @@
 # ExitLab
 
+**Live demo: [exitlab.vercel.app](https://exitlab.vercel.app)**
+
+![ExitLab mid-evacuation: the empty room on the left, a layout with barriers on the right, same crowd, same seed. The crush heatmap is on.](docs/screenshot.png)
+
 ExitLab is an event-layout workbench for movable barriers. It simulates a panicking crowd leaving a room through one door, lets you place one or two round barriers in front of it, and shows, on the same random crowd, what the barriers do to evacuation time, peak crush pressure and sustained crush injuries. A search can also try to beat your layout, in your browser, using a pool of Web Workers.
 
 It is a research model of crowd panic. It is **not** certified fire-code, structural or life-safety engineering, and nothing here should be used to design a real venue.
@@ -10,7 +14,7 @@ It is a research model of crowd panic. It is **not** certified fire-code, struct
 - **Balanced** also shortened evacuation on the jammed venues: Auditorium 6.7% faster (9 of 10 crowds), Nightclub Bend 5.4% faster (8 of 10).
 - **Exit-time-only gains are small** and depend on the venue (Hall 2.7%, 7 of 10, below our own 5% bar).
 - **The Concourse Pinch Gate is a negative control.** No objective gave a reliable gain there, and the interface says so.
-- **Faster is slower.** In an empty Standard Hall (a Phase 1 measurement), evacuation time is lowest near 2 m/s panic speed and rises above it, while injuries keep rising (curve in the proof drawer).
+- **Faster is slower.** In an empty Standard Hall (a Phase 1 measurement), evacuation time is lowest near 2 m/s panic speed and rises above it, while injuries keep rising (curve on the Lab proof & limits page).
 
 ## Run it
 
@@ -35,7 +39,7 @@ Nothing to install: no dependencies, no build step, no network calls. Open the p
 
 ## Held-out results, seeds 211-220
 
-Seeds 211-220 were never used to tune anything. All runs are full evacuations at 2.0 m/s panic speed. "Time gain" is positive when faster than the empty room; "seeds" is how many of the 10 crowds were better than the empty room; injured is the mean number of people per run (lower is better). Raw output: `phase2-output.txt` and `live-output.txt`.
+Seeds 211-220 were never used to tune anything. All runs are full evacuations at 2.0 m/s panic speed. "Time gain" is positive when faster than the empty room; "seeds" is how many of the 10 crowds were better than the empty room; injured is the mean number of people per run (lower is better). Raw output: `benchmarks/phase2-output.txt` and `live-output.txt`.
 
 ### Offline search (3 training seeds): these are the "verified" layouts
 
@@ -93,4 +97,4 @@ Built solo by Aryan Mashalkar for the Silicon Valley Buildathon. Physics after H
 
 ## Where the history is
 
-`SPEC.md` (pre-registered gates), `PLAN.md`, `HANDOFF.md`, `HANDOFF_PHASE2.md`, `HANDOFF_PHASE3.md`, and `TESTING.md` (every change a test or a tester caused).
+`SPEC.md` (pre-registered gates), `PLAN.md`, `TESTING.md` (every change a test or a tester caused), and `benchmarks/` (raw output of every benchmark run).

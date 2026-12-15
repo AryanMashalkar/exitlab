@@ -16,12 +16,13 @@
   ];
   const MODE_NAME = { safety: 'cut crush', balanced: 'balanced', speed: 'exit time' };
   const MINUS = '−', TIMES = '×';
+  const TAGS = { empty: 'Baseline, fixed', yours: 'Yours: click or drag', evolved: 'Search result, fixed' };
   const MODE_NOTE = { safety: 'Lowers pressure and injuries. Time may rise a little.', balanced: 'Weighs exit time and crush together.', speed: 'Exit time only. Gains are small and venue-dependent.' };
 
   const state = {
     presetId: 'auditorium', mode: 'balanced', speed: 2.0, seed: 211,
     circles: [], source: 'verified', selected: -1, evolved: null, evolvedNote: '',
-    playing: true, finished: false, rate: 2, rateChosen: false, compare: false, compareLeft: 'empty', heat: false,
+    playing: true, finished: false, rate: 2, rateChosen: false, compare: false, compareLeft: 'empty', heat: true,
     results: {}, running: false, busy: false, ghosts: [], dragging: false, illegal: null, behind: false,
   };
   const slots = [];  // one per visible canvas: { kind, circles, sim, heat, arrows, renderer, ... }
@@ -71,6 +72,7 @@
       const prev = slots[i];
       slots[i] = { kind: k.kind, circles: k.circles, cfg, sim, heat: R.createHeat(cfg), arrows: R.makeArrows(sim, cfg, k.circles), canvas, renderer: prev ? prev.renderer : R.createRenderer(canvas), nameEl: $(i ? 'nameB' : 'nameA'), liveEl: $(i ? 'liveB' : 'liveA') };
       slots[i].nameEl.textContent = kindName(k.kind); slots[i].nameEl.dataset.kind = k.kind;
+      const tag = $(i ? 'tagB' : 'tagA'); tag.textContent = TAGS[k.kind]; tag.dataset.kind = k.kind; canvas.dataset.kind = k.kind;
     });
     slots.length = kinds.length;
     state.finished = false;
@@ -123,7 +125,7 @@
       });
       const chk = s.sim.check();
       const out = s.sim.escaped >= s.sim.n;
-      s.liveEl.textContent = `${out ? 'cleared' : 't'} ${s.sim.time.toFixed(1)} s · ${s.sim.escaped}/${s.sim.n} out · crush ${Math.round(s.sim.smoothPeak).toLocaleString('en-US')} N/m · injured ${chk.injured}`;
+      s.liveEl.textContent = `${s.sim.time.toFixed(1)} s · ${s.sim.escaped}/${s.sim.n} · crush ${Math.round(s.sim.smoothPeak).toLocaleString('en-US')} N/m · ${chk.injured} injured`;
     });
     if (slots.length && !active.length && !state.finished && slots.every((s) => s.sim.escaped >= s.sim.n || s.sim.time >= 300)) {
       state.finished = true; state.playing = false; updatePlayLabel(); say(describe());

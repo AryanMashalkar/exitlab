@@ -17,7 +17,10 @@
     <h1><span class="logo-mark" aria-hidden="true"></span>ExitLab</h1>
     <p>Event-layout workbench for movable barriers. A research model of crowd panic, not fire-code or structural engineering.</p>
   </div>
-  <a class="bar-link" href="proof.html" target="_blank" rel="noopener">How it works &amp; held-out proof<span class="sr-only"> (opens in a new tab)</span></a>
+  <nav class="tabs" aria-label="Pages">
+    <a class="tab" href="index.html" aria-current="page">Workbench</a>
+    <a class="tab" href="proof.html">Lab proof &amp; limits</a>
+  </nav>
 </header>
 
 <main class="grid">
@@ -34,12 +37,18 @@
     <fieldset class="field">
       <legend>Objective</legend>
       <div id="objectives" class="segradio">
-        <label class="seg-opt"><input type="radio" name="mode" value="safety"><span>Cut crush</span></label>
-        <label class="seg-opt"><input type="radio" name="mode" value="balanced" checked><span>Balanced</span></label>
-        <label class="seg-opt"><input type="radio" name="mode" value="speed"><span>Exit time</span></label>
+        <label class="seg-opt" title="Lowers pressure and injuries. Exit time may rise a little."><input type="radio" name="mode" value="safety"><span>Cut crush</span></label>
+        <label class="seg-opt" title="Weighs exit time and crush together."><input type="radio" name="mode" value="balanced" checked><span>Balanced</span></label>
+        <label class="seg-opt" title="Only exit time counts. Gains are small and depend on the venue."><input type="radio" name="mode" value="speed"><span>Exit time</span></label>
       </div>
       <p class="hint" id="modeNote"></p>
     </fieldset>
+
+    <div class="field">
+      <div class="field-head"><label for="speed">Panic speed</label><output id="speedOut" class="num" for="speed">2.0 m/s</output></div>
+      <input type="range" id="speed" min="1.5" max="3.5" step="0.1" value="2.0">
+      <p class="hint">Faster is slower. Proof is at 2.0 m/s.</p>
+    </div>
 
     <div class="field" id="barrierBox">
       <div class="field-head"><span id="barrierTitle">Your barriers</span><span class="num" id="barrierCount">0 / 2</span></div>
@@ -52,12 +61,6 @@
       <div class="field-head tight"><label for="radius">Selected radius</label><output id="radiusOut" class="num" for="radius">0.40 m</output></div>
       <input type="range" id="radius" min="0.3" max="0.6" step="0.05" value="0.4" disabled>
       <p class="hint">Click the plan to place, drag to move. Arrows nudge, [ ] switch, Delete removes. Stay in the hatched zone.</p>
-    </div>
-
-    <div class="field">
-      <div class="field-head"><label for="speed">Panic speed</label><output id="speedOut" class="num" for="speed">2.0 m/s</output></div>
-      <input type="range" id="speed" min="1.5" max="3.5" step="0.1" value="2.0">
-      <p class="hint">Faster is slower. Proof is at 2.0 m/s.</p>
     </div>
 
     <div class="field seedrow">
@@ -80,20 +83,26 @@
         <button type="button" class="btn seg-btn" data-rate="4" aria-pressed="false">4&times;</button>
       </div>
       <span id="rateNote" class="rate-note num" role="status" hidden></span>
-      <label class="check"><input type="checkbox" id="heatToggle"><span>Crush heatmap</span></label>
+      <label class="check"><input type="checkbox" id="heatToggle" checked><span>Crush heatmap</span></label>
       <label class="check"><input type="checkbox" id="compareToggle"><span>Side by side</span></label>
       <label class="select" id="leftPick"><span>Left</span>
         <select id="compareLeft"><option value="empty">Empty room</option><option value="yours">My layout</option></select>
       </label>
     </div>
 
+    <ol class="steps" aria-label="How to use ExitLab">
+      <li><span class="step-n step-you" aria-hidden="true">1</span>Click or drag a barrier on your plan</li>
+      <li><span class="step-n step-hud" aria-hidden="true">2</span>Watch crush and injuries change</li>
+      <li><span class="step-n step-evo" aria-hidden="true">3</span>Click Evolve live: can it beat you?</li>
+    </ol>
+
     <div id="stage" class="stage" data-preset="auditorium" data-compare="false" tabindex="-1">
       <figure class="view" id="viewA">
-        <figcaption><span class="view-name" id="nameA">My layout</span><span class="view-live num" id="liveA"></span></figcaption>
+        <figcaption><span class="view-name" id="nameA">My layout</span><span class="view-tag" id="tagA"></span><span class="view-live num" id="liveA"></span></figcaption>
         <canvas id="canvasA" tabindex="0" role="img" aria-describedby="status"></canvas>
       </figure>
       <figure class="view" id="viewB" hidden>
-        <figcaption><span class="view-name" id="nameB">Evolved layout</span><span class="view-live num" id="liveB"></span></figcaption>
+        <figcaption><span class="view-name" id="nameB">Evolved layout</span><span class="view-tag" id="tagB"></span><span class="view-live num" id="liveB"></span></figcaption>
         <canvas id="canvasB" role="img" aria-describedby="status"></canvas>
       </figure>
     </div>
@@ -110,12 +119,15 @@
 
   <section class="rail evolve-rail" aria-labelledby="evTitle">
     <h2 id="evTitle" class="rail-title"><span class="chip chip-evo">Search</span> Beat my layout</h2>
-    <p class="hint tight">Evolve live searches in your browser (about 15 s, 1 training seed). Load verified layout uses the longer offline search (3 seeds), tested on 10 unseen seeds.</p>
     <div class="btn-row">
       <button type="button" class="btn btn-evo" id="evolveBtn">Evolve live</button>
       <button type="button" class="btn btn-evo-line" id="loadVerified">Load verified layout</button>
       <button type="button" class="btn" id="stopBtn" hidden>Stop &amp; use best</button>
     </div>
+    <ul class="hints">
+      <li><strong>Evolve live</strong> searches in your browser: about 15 s, 1 training seed.</li>
+      <li><strong>Load verified layout</strong> shows the longer offline search (3 seeds), tested on 10 unseen seeds.</li>
+    </ul>
     <div id="evolveBox" class="evolve" hidden>
       <progress id="evolveProg" max="3" value="0" aria-label="Search generation"></progress>
       <dl class="stats">
@@ -138,7 +150,7 @@
         <thead><tr><th scope="col">Layout</th><th scope="col" class="r">Time (s)</th><th scope="col" class="r">Crush (N/m)</th><th scope="col" class="r">Injured</th></tr></thead>
         <tbody id="resBody"></tbody>
       </table>
-      <p class="hint" id="resNote">Time is the evacuation time; crush is the largest smoothed pressure; injured counts people above 1600 N/m for 0.25 s. One seed is one crowd. <a class="linklike" id="openProof" href="proof.html" target="_blank" rel="noopener">Open the 10-seed proof<span class="sr-only"> (opens in a new tab)</span></a> (also &ldquo;How it works &amp; held-out proof&rdquo;, top right).</p>
+      <p class="hint" id="resNote">Time is the evacuation time; crush is the largest smoothed pressure; injured counts people above 1600 N/m for 0.25 s. One seed is one crowd. <a class="linklike" id="openProof" href="proof.html">Open the 10-seed proof</a> (your layout resets).</p>
     </div>
   </section>
 </main>

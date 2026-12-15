@@ -221,3 +221,19 @@ test('chrome colours: you = cobalt, search = violet, and pressure colours are no
   const html = read('index.html');
   assert.match(html, /id="evolveBtn"[^>]*>|class="btn btn-evo" id="evolveBtn"/);
 });
+
+test('guided first use: a 3-step strip, tags that say which plan you control, heatmap on, one-line stats, tabs', () => {
+  const html = read('index.html'), app = read('ui/app.js'), css = read('style.css');
+  assert.equal((html.match(/class="step-n /g) || []).length, 3);
+  assert.ok(html.indexOf('class="steps"') > html.indexOf('id="playBtn"') && html.indexOf('class="steps"') < html.indexOf('id="stage"'), 'strip sits between the transport and the canvases');
+  assert.match(html, /id="tagA"/); assert.match(html, /id="tagB"/);
+  assert.match(app, /Baseline, fixed/); assert.match(app, /Yours: click or drag/); assert.match(app, /Search result, fixed/);
+  assert.match(html, /id="heatToggle" checked/); assert.match(app, /heat: true,/);
+  assert.match(app, /\$\{chk\.injured\} injured/);
+  assert.match(css, /\.view-live \{[^}]*white-space: nowrap/);
+  for (const page of ['index.html', 'proof.html']) {
+    const doc = read(page);
+    assert.equal((doc.match(/class="tab"/g) || []).length + (doc.match(/class="tab" aria-current="page"/g) || []).length, 2, `${page} tabs`);
+    assert.equal((doc.match(/aria-current="page"/g) || []).length, 1, `${page} marks one current tab`);
+  }
+});
