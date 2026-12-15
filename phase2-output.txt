@@ -1,4 +1,143 @@
 workers 14, node v26.15.0, dt 0.002, v0 2
-search: {"barriers":2,"popSize":8,"generations":8,"trainSeeds":[1,2,3],"verifySeeds":[11,12,13,14]}; held-out seeds 201-210
+offline search: {"barriers":2,"popSize":8,"generations":5,"trainSeeds":[1,2],"verifySeeds":[11,12],"finalists":2,"windowSec":35}; live search: {"barriers":2,"popSize":6,"generations":3,"trainSeeds":[1],"verifySeeds":[11],"finalists":2,"windowSec":35}; held-out seeds 201-210
 
 == Evolution (offline, worker pool) ==
+[  10 s] hall speed gen 1/5 best 0.940 (16 runs)
+[  16 s] hall safety gen 1/5 best 0.623 (16 runs)
+[  21 s] hall balanced gen 1/5 best 0.808 (16 runs)
+[  32 s] auditorium speed gen 1/5 best 0.873 (16 runs)
+[  37 s] auditorium safety gen 1/5 best 0.788 (16 runs)
+[  43 s] auditorium balanced gen 1/5 best 0.830 (16 runs)
+[  48 s] bend speed gen 1/5 best 0.892 (16 runs)
+[  55 s] bend safety gen 1/5 best 0.636 (16 runs)
+[  60 s] bend balanced gen 1/5 best 0.764 (16 runs)
+[  66 s] pinch speed gen 1/5 best 0.977 (16 runs)
+[  74 s] pinch safety gen 1/5 best 0.895 (16 runs)
+[  79 s] pinch balanced gen 1/5 best 0.937 (16 runs)
+[  81 s] hall speed gen 2/5 best 0.940 (32 runs)
+[  85 s] hall safety gen 2/5 best 0.623 (32 runs)
+[  87 s] hall balanced gen 2/5 best 0.787 (32 runs)
+[  91 s] auditorium speed gen 2/5 best 0.873 (32 runs)
+[  95 s] auditorium safety gen 2/5 best 0.698 (32 runs)
+[  98 s] auditorium balanced gen 2/5 best 0.803 (32 runs)
+[ 102 s] bend speed gen 2/5 best 0.892 (32 runs)
+[ 106 s] bend safety gen 2/5 best 0.636 (32 runs)
+[ 111 s] bend balanced gen 2/5 best 0.764 (32 runs)
+[ 116 s] pinch speed gen 2/5 best 0.977 (32 runs)
+[ 122 s] pinch safety gen 2/5 best 0.895 (32 runs)
+[ 129 s] pinch balanced gen 2/5 best 0.874 (32 runs)
+[ 134 s] hall speed gen 3/5 best 0.938 (48 runs)
+[ 139 s] hall safety gen 3/5 best 0.623 (48 runs)
+[ 144 s] hall balanced gen 3/5 best 0.787 (48 runs)
+[ 151 s] auditorium speed gen 3/5 best 0.873 (48 runs)
+[ 157 s] auditorium safety gen 3/5 best 0.690 (48 runs)
+[ 163 s] auditorium balanced gen 3/5 best 0.803 (48 runs)
+[ 168 s] bend speed gen 3/5 best 0.892 (48 runs)
+[ 173 s] bend safety gen 3/5 best 0.569 (48 runs)
+[ 177 s] bend balanced gen 3/5 best 0.740 (48 runs)
+[ 184 s] pinch speed gen 3/5 best 0.960 (48 runs)
+[ 189 s] pinch safety gen 3/5 best 0.862 (48 runs)
+[ 196 s] pinch balanced gen 3/5 best 0.874 (48 runs)
+[ 202 s] hall speed gen 4/5 best 0.932 (64 runs)
+[ 207 s] hall safety gen 4/5 best 0.591 (64 runs)
+[ 212 s] hall balanced gen 4/5 best 0.787 (64 runs)
+[ 219 s] auditorium speed gen 4/5 best 0.873 (64 runs)
+[ 225 s] auditorium safety gen 4/5 best 0.651 (64 runs)
+[ 231 s] auditorium balanced gen 4/5 best 0.787 (64 runs)
+[ 235 s] bend speed gen 4/5 best 0.892 (64 runs)
+[ 240 s] bend safety gen 4/5 best 0.569 (64 runs)
+[ 245 s] bend balanced gen 4/5 best 0.714 (64 runs)
+[ 252 s] pinch speed gen 4/5 best 0.960 (64 runs)
+[ 259 s] pinch safety gen 4/5 best 0.862 (64 runs)
+[ 265 s] pinch balanced gen 4/5 best 0.874 (64 runs)
+[ 270 s] hall speed gen 5/5 best 0.905 (80 runs)
+[ 276 s] hall safety gen 5/5 best 0.481 (80 runs)
+[ 280 s] hall balanced gen 5/5 best 0.780 (80 runs)
+[ 286 s] auditorium speed gen 5/5 best 0.873 (80 runs)
+[ 292 s] auditorium safety gen 5/5 best 0.604 (80 runs)
+[ 300 s] auditorium balanced gen 5/5 best 0.730 (80 runs)
+[ 305 s] bend speed gen 5/5 best 0.892 (80 runs)
+[ 311 s] bend safety gen 5/5 best 0.569 (80 runs)
+[ 317 s] bend balanced gen 5/5 best 0.714 (80 runs)
+[ 325 s] pinch speed gen 5/5 best 0.960 (80 runs)
+[ 333 s] pinch safety gen 5/5 best 0.862 (80 runs)
+[ 342 s] pinch balanced gen 5/5 best 0.874 (80 runs)
+[ 347 s] hall speed DONE verify 0.912
+[ 350 s] hall safety DONE verify 0.746
+[ 354 s] hall balanced DONE verify 0.810
+[ 356 s] auditorium speed DONE verify 0.979
+[ 359 s] auditorium safety DONE verify 0.531
+[ 361 s] auditorium balanced DONE verify 0.762
+[ 363 s] bend speed DONE verify 0.936
+[ 365 s] bend safety DONE verify 0.912
+[ 366 s] bend balanced DONE verify 0.846
+[ 370 s] pinch speed DONE verify 0.931
+[ 371 s] pinch safety DONE verify 0.901
+[ 374 s] pinch balanced DONE verify 0.915
+hall       speed    (11.9, 7.3, r 0.38) + (13.1, 5.7, r 0.37)                      search 0.905 verify 0.912  84 runs, 347 s on 14 workers
+hall       safety   (12.4, 6.5, r 0.42) + (12.2, 8.4, r 0.56)                      search 0.481 verify 0.746  84 runs, 350 s on 14 workers
+hall       balanced (13.5, 8.0, r 0.37) + (11.8, 4.7, r 0.26)                      search 0.780 verify 0.810  84 runs, 354 s on 14 workers
+auditorium speed    (13.2, 4.9, r 0.41) + (18.1, 7.7, r 0.51)                      search 0.873 verify 0.979  84 runs, 356 s on 14 workers
+auditorium safety   (16.5, 7.3, r 0.54) + (15.4, 5.6, r 0.44)                      search 0.604 verify 0.531  84 runs, 359 s on 14 workers
+auditorium balanced (14.8, 5.4, r 0.40) + (17.3, 7.3, r 0.57)                      search 0.730 verify 0.762  84 runs, 361 s on 14 workers
+bend       speed    (10.4, 8.9, r 0.33) + (14.7, 5.1, r 0.50)                      search 0.892 verify 0.936  84 runs, 363 s on 14 workers
+bend       safety   (13.9, 7.7, r 0.46) + (13.6, 1.6, r 0.49)                      search 0.569 verify 0.912  84 runs, 365 s on 14 workers
+bend       balanced (14.3, 6.0, r 0.53) + (14.1, 2.4, r 0.50)                      search 0.714 verify 0.846  84 runs, 366 s on 14 workers
+pinch      speed    (13.5, 6.9, r 0.32) + (16.8, 1.2, r 0.32)                      search 0.960 verify 0.931  84 runs, 370 s on 14 workers
+pinch      safety   (16.7, 4.0, r 0.25) + (13.6, 4.4, r 0.31)                      search 0.862 verify 0.901  84 runs, 371 s on 14 workers
+pinch      balanced (14.4, 5.8, r 0.49) + (16.3, 2.4, r 0.37)                      search 0.874 verify 0.915  84 runs, 374 s on 14 workers
+
+== Held-out verdict, seeds 201-210, full runs ==
+[ 384 s] held-out hall speed done
+[ 390 s] held-out hall safety done
+[ 395 s] held-out hall balanced done
+
+-- hall: Standard bottleneck hall (200 agents) --
+empty                                         time 124.6 s, smoothed 4283 N/m, sustained injured 37.2
+speed    (11.9, 7.3, r 0.38) + (13.1, 5.7, r 0.37)                    time 122.2 s (2.0% faster, 6/10), smoothed 3623 N/m (15.4% lower, 8/10), injured 23.9 (10/10)
+safety   (12.4, 6.5, r 0.42) + (12.2, 8.4, r 0.56)                    time 126.6 s (-1.6% faster, 3/10), smoothed 3126 N/m (27.0% lower, 10/10), injured 20.6 (10/10)
+balanced (13.5, 8.0, r 0.37) + (11.8, 4.7, r 0.26)                    time 130.0 s (-4.3% faster, 2/10), smoothed 3650 N/m (14.8% lower, 9/10), injured 23.8 (9/10)
+[ 405 s] held-out auditorium speed done
+[ 410 s] held-out auditorium safety done
+[ 414 s] held-out auditorium balanced done
+
+-- auditorium: Campus fest auditorium (200 agents) --
+empty                                         time 111.7 s, smoothed 8565 N/m, sustained injured 108.2
+speed    (13.2, 4.9, r 0.41) + (18.1, 7.7, r 0.51)                    time 95.3 s (14.7% faster, 9/10), smoothed 6185 N/m (27.8% lower, 9/10), injured 78.7 (10/10)
+safety   (16.5, 7.3, r 0.54) + (15.4, 5.6, r 0.44)                    time 94.5 s (15.4% faster, 9/10), smoothed 5376 N/m (37.2% lower, 10/10), injured 52.7 (10/10)
+balanced (14.8, 5.4, r 0.40) + (17.3, 7.3, r 0.57)                    time 96.7 s (13.4% faster, 8/10), smoothed 5773 N/m (32.6% lower, 10/10), injured 56.7 (10/10)
+[ 422 s] held-out bend speed done
+[ 426 s] held-out bend safety done
+[ 430 s] held-out bend balanced done
+
+-- bend: Nightclub corridor bend (180 agents) --
+empty                                         time 110.2 s, smoothed 4440 N/m, sustained injured 41.5
+speed    (10.4, 8.9, r 0.33) + (14.7, 5.1, r 0.50)                    time 112.7 s (-2.3% faster, 3/10), smoothed 4977 N/m (-12.1% lower, 3/10), injured 31.6 (8/10)
+safety   (13.9, 7.7, r 0.46) + (13.6, 1.6, r 0.49)                    time 108.8 s (1.3% faster, 5/10), smoothed 3941 N/m (11.2% lower, 8/10), injured 31.4 (8/10)
+balanced (14.3, 6.0, r 0.53) + (14.1, 2.4, r 0.50)                    time 112.5 s (-2.1% faster, 4/10), smoothed 4089 N/m (7.9% lower, 8/10), injured 23.1 (10/10)
+[ 440 s] held-out pinch speed done
+[ 444 s] held-out pinch safety done
+[ 449 s] held-out pinch balanced done
+
+-- pinch: Concourse pinch gate (200 agents) --
+empty                                         time 118.0 s, smoothed 5130 N/m, sustained injured 37.2
+speed    (13.5, 6.9, r 0.32) + (16.8, 1.2, r 0.32)                    time 119.4 s (-1.1% faster, 6/10), smoothed 5106 N/m (0.5% lower, 2/10), injured 37.1 (5/10)
+safety   (16.7, 4.0, r 0.25) + (13.6, 4.4, r 0.31)                    time 119.4 s (-1.2% faster, 3/10), smoothed 4931 N/m (3.9% lower, 6/10), injured 36.1 (6/10)
+balanced (14.4, 5.8, r 0.49) + (16.3, 2.4, r 0.37)                    time 118.3 s (-0.2% faster, 4/10), smoothed 4923 N/m (4.0% lower, 6/10), injured 31.2 (8/10)
+
+Gate 1 stability: 160 runs, runs with NaN/wall escape/agents inside at cap: 0  PASS
+Gate 2 speed beats empty: hall NO, auditorium yes, bend NO, pinch NO; hall seed wins 6/10  FAIL
+Gate 3 safety cuts pressure and injuries: hall yes (time 1.6%), auditorium yes (time -15.4%), bend yes (time -1.3%), pinch NO (time 1.2%)  PASS
+
+== Gate 4 browser speed, single thread (pool idle) ==
+hall: one full run 1.9 s
+auditorium: one full run 2.9 s
+bend: one full run 2.2 s
+pinch: one full run 2.4 s
+user layout against the empty room (2 full runs, 1 seed, 1 thread): 5.4 s
+live search, hall + speed, 4 workers: first progress 2.9 s, total 12.5 s (20 runs + baselines)
+live search, hall + speed, 6 workers: first progress 4.0 s, total 13.4 s (20 runs + baselines)
+Gate 4 live search within 15 s (6 workers) or first progress within 3 s: PASS
+
+RESULT stability=true speed=false safety=true browser-live-search=true  =>  FAIL
+total 490 s
