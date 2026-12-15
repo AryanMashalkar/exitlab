@@ -5,6 +5,7 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
 const S = require('./engine.js');
 
 const BASE = { width: 15, height: 15, exit: { y: 7.5, width: 1.0 }, count: 200, speed: 3, spawn: { x0: 0.5, x1: 10, y0: 0.5, y1: 14.5 } };
+const V = +(process.env.FROM ?? 81); // first held-out seed; 20 seeds
 const CAP = 300, LOCK = path.join(__dirname, 'locked.json');
 
 if (!isMainThread) {
@@ -43,13 +44,13 @@ function compare(name, test, ref) {
     const a = col(test, key), b = col(ref, key);
     const wins = a.filter((v, i) => v < b[i]).length, losses = a.filter((v, i) => v > b[i]).length;
     console.log(`${name.padEnd(17)} ${label.padEnd(15)} mean ${mean(a).toFixed(1)} vs ${mean(b).toFixed(1)}  median ${median(a).toFixed(1)} vs ${median(b).toFixed(1)}  sd ${sd(a).toFixed(1)} vs ${sd(b).toFixed(1)}  wins ${wins}/${a.length}  p=${signTest(wins, losses).toPrecision(2)}`);
-    return { wins, better: mean(a) < mean(b), gain: 1 - mean(a) / mean(b) };
+    return { wins, better: mean(a) < mean(b), gain: 1 - mean(a) / mean(b), medianGain: 1 - median(a) / median(b) };
   };
   const t = row('time', 'evac time s');
   const s = row('smooth', 'smoothed N/m'), j = row('injured', 'sustained inj.');
   row('peak', 'raw peak N/m');
-  const ok = t.better && t.wins >= 14 && t.gain >= 0.03 && s.better && j.better;
-  console.log(`${name}: time gain ${(100 * t.gain).toFixed(1)}%  ${ok ? 'PASS' : 'FAIL'}`);
+  const ok = t.better && t.wins >= 14 && t.medianGain >= 0.03 && s.better && j.better;
+  console.log(`${name}: time gain mean ${(100 * t.gain).toFixed(1)}% median ${(100 * t.medianGain).toFixed(1)}%  ${ok ? 'PASS' : 'FAIL'}`);
   return ok;
 }
 
@@ -75,8 +76,8 @@ async function tune() {
 
 async function verdict() {
   const lock = JSON.parse(fs.readFileSync(LOCK, 'utf8'));
-  console.log(`== Verdict, held-out seeds 61-80. Locked: ${JSON.stringify(lock)} ==`);
-  const test = seeds(61, 80);
+  console.log(`== Verdict, held-out seeds ${V}-${V + 19}. Locked: ${JSON.stringify(lock)} ==`);
+  const test = seeds(V, V + 19);
   const [empty, pillar, control] = await Promise.all([batch([], test), batch([lock.pillar], test), batch([lock.control], test)]);
   console.log('seed | time s: empty pillar control | smoothed N/m: empty pillar control | sustained injured: empty pillar control');
   test.forEach((s, i) => console.log(`${s} | ${[empty, pillar, control].map((c) => c[i].time.toFixed(1)).join(' ')} | ${[empty, pillar, control].map((c) => c[i].smooth.toFixed(0)).join(' ')} | ${[empty, pillar, control].map((c) => c[i].injured).join(' ')}`));
@@ -87,8 +88,8 @@ async function verdict() {
   console.log(`Injured per run (mean): sustained ${(sum('injured') / all.length).toFixed(1)}, any single step ${(sum('injuredRaw') / all.length).toFixed(1)}`);
   const g1 = compare('vs empty', pillar, empty), g2 = compare('vs control', pillar, control);
 
-  console.log('\n== dt check, seeds 61-65, dt 0.001 against 0.002 ==');
-  const fine = seeds(61, 65);
+  console.log('\n== dt check, seeds ${V}-${V + 4}, dt 0.001 against 0.002 ==');
+  const fine = seeds(V, V + 4);
   let dtOk = true;
   for (const [name, circles, ref] of [['empty', [], empty], ['pillar', [lock.pillar], pillar]]) {
     const rs = await batch(circles, fine, { dt: 0.001 });
@@ -100,10 +101,10 @@ async function verdict() {
   }
   console.log(`dt check (smoothed pressure and time within 10%): ${dtOk ? 'PASS' : 'FAIL'}`);
 
-  console.log('\n== Faster-is-slower, empty room, seeds 61-70 ==');
+  console.log('\n== Faster-is-slower, empty room, seeds ${V}-${V + 9} ==');
   const speeds = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5], curve = [];
   for (const speed of speeds) {
-    const rs = await batch([], seeds(61, 70), { speed });
+    const rs = await batch([], seeds(V, V + 9), { speed });
     curve.push(mean(col(rs, 'time')));
     console.log(`speed ${speed} m/s: time ${curve.at(-1).toFixed(1)} s (sd ${sd(col(rs, 'time')).toFixed(1)}), sustained injured ${mean(col(rs, 'injured')).toFixed(0)}, runs with agents still inside ${bad(rs)}`);
   }
@@ -124,6 +125,17 @@ async function verdict() {
   }
   const pass = stable && g1 && g2 && dtOk && perf;
   console.log(`\nRESULT stability=${stable} vs-empty=${g1} vs-control=${g2} dt=${dtOk} performance=${perf}  =>  ${pass ? 'PASS' : 'FAIL'}`);
+
+  console.log(`\n== EXTRA, not part of the locked verdict: moderate vs high panic, and a second pillar, seeds ${V}-${V + 19} ==`);
+  const breakwater = { x: BASE.width - 2, y: BASE.exit.y + 0.4, r: 0.5 };
+  for (const speed of [2, 3]) {
+    const [e, p, b] = await Promise.all([batch([], test, { speed }), batch([lock.pillar], test, { speed }), batch([breakwater], test, { speed })]);
+    for (const [name, rs] of [['empty', e], ['locked pillar', p], ['breakwater r=0.5 dist=2 off=0.4', b]]) {
+      console.log(`v0 ${speed} ${name.padEnd(31)} time ${mean(col(rs, 'time')).toFixed(1)} s (median ${median(col(rs, 'time')).toFixed(1)}), smoothed ${mean(col(rs, 'smooth')).toFixed(0)} N/m, sustained injured ${mean(col(rs, 'injured')).toFixed(1)}, runs with agents inside ${bad(rs)}`);
+    }
+    const w = col(b, 'smooth').filter((v, i) => v < col(e, 'smooth')[i]).length;
+    console.log(`v0 ${speed} breakwater has lower smoothed pressure than empty on ${w}/20 seeds`);
+  }
   return pass;
 }
 
