@@ -255,14 +255,15 @@
     return sim;
   }
 
-  function run(cfg, maxTime = 300) {
+  function run(cfg, maxTime = 300, mark = 0) { // mark: also report how many had left by that time (measurement only)
     const sim = createSim(cfg);
-    let steps = 0;
+    let steps = 0, escapedAtMark = 0, marked = !mark;
     while (sim.escaped < sim.n && sim.time < maxTime) {
       sim.step();
+      if (!marked && sim.time >= mark) { escapedAtMark = sim.escaped; marked = true; }
       if (++steps % 500 === 0 && sim.check().nan) break;
     }
-    return { time: sim.time, escaped: sim.escaped, stuck: sim.n - sim.escaped, peak: sim.peakPressure, smooth: sim.smoothPeak, ...sim.check() };
+    return { time: sim.time, escaped: sim.escaped, escapedAtMark, stuck: sim.n - sim.escaped, peak: sim.peakPressure, smooth: sim.smoothPeak, ...sim.check() };
   }
 
   const api = { P, rng, createSim, run };

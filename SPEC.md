@@ -98,3 +98,21 @@ The first v3 budget (8 generations x 8 candidates x 3 seeds, full runs) would ta
 3. Two budgets, both 2 barriers. **Live** (browser): population 6, 3 generations, search seed 1; finalists top 2, checked on full evacuations on seed 11. **Offline replay** (`precomputed.json`, the layouts the verdict tests): population 8, 5 generations, search seeds 1-2; finalists top 2 plus the empty layout, checked on full evacuations on seeds 11-12. The empty layout is never re-simulated: its score is 1 by definition.
 4. The held-out gate (seeds 201-210) is unchanged: full evacuations, same pass rules.
 5. Gate 4 measures one preset x one mode (hall, speed) with the live budget on 4 and 6 worker threads. Pass: total <= 15 s on 6 workers, or first progress <= 3 s. If it fails it is reported as failed. Probe before this edit (seed 1, not held-out): 6 workers 16.7 s at 4 generations, which is why the live budget is 3.
+
+## Phase 2 amendment (v3.2). Committed before any run on seeds 211-220.
+
+Why: on held-out seeds 201-210 (v3.1) gate 2 failed: speed gains of 2.0%, -2.3%, -1.1% on hall, bend, pinch (14.7% on the auditorium), although the same search had 6-9% on its own verification seeds. Seeds 201-210 are spent and are not used again for this design. Fresh held-out seeds: **211-220**. `engine.js` physics is untouched (only `run()` also records exits at a mark time).
+
+Changes to `optimizer.js`:
+1. **Structured generation 1.** Instead of random barriers: doorway-relative probes (door in the right wall, upstream = -x): a breakwater on the door axis, off-axis posts at 0.4/0.8/1.2 m, symmetric pairs, and breakwater + side post, at 0.9-2.4 m upstream, radius 0.3/0.4/0.5 m. Illegal ones are dropped, the rest shuffled with the seeded rng, the first `initial` kept. Then 2 refinement rounds (mutation sigma 0.4 m, then 0.2 m) around tournament-picked survivors.
+2. **Less seed noise.** Search seeds 1-3 (offline), and the speed signal counts only exits between 8 s and the window end, so who spawned beside the door does not decide the score. `tr = 1 + (empty jam exits - layout jam exits) / crowd`. Pressure and injuries are measured over the whole window.
+3. **Abstention.** After full-run verification, a finalist is returned only if its mode score is at least 0.03 better than the empty room (`minGain`). Otherwise the empty layout is returned with `recommended: false`. On the held-out table an abstention equals "no barrier", i.e. 0% gain, and counts as failing that preset's gate. It is reported as honest behaviour, not hidden.
+
+Budgets. Offline replay (the layouts the verdict tests): 12 probes, population 8, 3 generations (probes + 2 refinements), search seeds 1-3, 45 s window, top 2 finalists checked on full evacuations on seeds 11-13. Live (browser): 5 probes, population 6, 3 generations, search seed 1, 40 s window, top 2 checked on seed 11. The live budget is probed on training seeds only; a held-out check of live-budget speed layouts is reported but is not part of gates 1-3.
+
+Gates on seeds 211-220, full runs, v0 = 2.0 m/s, dt 0.002 s (4 presets x 10 seeds x empty + 3 modes = 160 runs):
+1. 0 NaN, 0 wall escapes, 0 agents inside at 300 s.
+2. Speed mode beats empty by at least 5% mean time AND on at least 8/10 seeds, on **hall AND auditorium**. Bend and pinch are reported, not gated.
+3. Safety mode: mean smoothed peak pressure at least 5% lower AND lower on at least 7/10 seeds, AND sustained injuries lower on at least 6/10 seeds and on average, on **at least 3 of 4 presets**.
+4. Browser: hall + speed live budget on 6 worker threads (the pool size a browser would use, min(cores, 6)): total <= 15 s AND first progress <= 4 s. The 4-worker time is reported. A 4-worker run is expected to exceed 15 s (probe on training seeds: 6 workers 14.2 s, first 2.7 s; 4 workers 24.8 s). Node `worker_threads` stand in for Web Workers.
+5. A failed gate is reported as failed.

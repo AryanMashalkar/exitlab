@@ -4,7 +4,7 @@ const os = require('node:os');
 const S = require('./engine.js');
 
 if (!isMainThread) {
-  parentPort.on('message', ({ id, cfg, cap }) => parentPort.postMessage({ id, result: S.run(cfg, cap) }));
+  parentPort.on('message', ({ id, cfg, cap, mark }) => parentPort.postMessage({ id, result: S.run(cfg, cap, mark) }));
 } else {
   exports.createPool = (size = Math.max(1, Math.min(14, os.availableParallelism() - 4))) => {
     const workers = Array.from({ length: size }, () => new Worker(__filename)), free = [...workers], queue = [], waiting = new Map();
@@ -18,7 +18,7 @@ if (!isMainThread) {
     };
     return {
       size,
-      run: (cfg, cap = 300) => new Promise((done) => { const id = ids++; waiting.set(id, done); queue.push({ id, cfg, cap }); pump(); }),
+      run: (cfg, cap = 300, mark = 0) => new Promise((done) => { const id = ids++; waiting.set(id, done); queue.push({ id, cfg, cap, mark }); pump(); }),
       close: () => workers.forEach((w) => w.terminate()),
     };
   };
