@@ -46,3 +46,45 @@ A failed gate is reported as failed. Any parameter change after seeing results i
 `TESTING.md` and needs fresh held-out seeds.
 
 Claim limit: the pillar effect is only claimed at panic speed, where the door clogs.
+
+---
+
+# SPEC v3 (Phase 2). Written and committed before any optimizer run.
+
+## Departures from Helbing, Farkas and Vicsek (2000)
+
+Shown to judges in the README as well.
+
+1. **Unstuck kick (not in the paper).** An agent below 0.05 m/s and under 100 N/m for 2 s gets a 5 m/s^2 push in a random direction for 0.3 s. It frees a stable two-agent arch at the door mouth (see `TESTING.md`). Constants: `stillSpeed`, `stillPressure`, `stillTime`, `kick`, `kickTime` in `engine.js`.
+2. **Noise.** A Gaussian force of 0.1 m/s^2, seeded. The paper has a fluctuation term; its size here is our choice.
+3. **Injured agents keep moving.** In the paper they become obstacles. Here injury is only counted.
+4. **No impatience term** (the paper raises desired speed as people wait).
+5. **Flow field cost halo.** Walking direction comes from a Dijkstra field with extra cost within 0.35 m of an obstacle (x8) and 0.1 m (x200). The paper has no such field.
+6. **Agent radius 0.25-0.35 m, social cutoff 0.5 m, dt 0.002 s** are our choices.
+
+## Default panic speed
+
+`v0 = 2.0 m/s`, user range 1.5-3.5 m/s. At 2.0 m/s the empty hall gives about 4,600 N/m smoothed peak pressure and about 40 of 200 sustained injuries. These are model outputs. They are not a prediction for a real venue.
+
+## Phase 2: presets, optimizer, held-out gate
+
+Presets (geometry frozen in the commit that holds this section; pinch was adjusted on probe seeds 901-902 before that):
+`hall`, `auditorium`, `bend`, `pinch`, in `sim/presets.js`. 200 agents each. Barrier rules in `legal()`: zone, 0.7 m clear of the door, 0.7 m clear of walls and each other, off the starting crowd, radius 0.2-0.8 m.
+
+Optimizer: up to 2 movable circular barriers. Search seeds 1-3, finalist check seeds 11-14, held-out seeds **201-210**. Seeds 900+ are for probes. Search runs the full simulation (no proxy).
+
+Scores, per seed relative to the empty room on the same seed, then averaged (lower is better):
+- time ratio `tr`, smoothed-pressure ratio `pr`, sustained-injury ratio `ir` (empty injuries floored at 1)
+- `speed` = mean `tr`
+- `safety` = 0.5 mean `pr` + 0.5 mean `ir`, but a layout whose mean `tr` exceeds 1.05 (on the search seeds) scores 2 + mean `tr`
+- `balanced` = 0.5 mean `tr` + 0.25 mean `pr` + 0.25 mean `ir`
+- any NaN, wall escape or agent still inside at 300 s scores 3
+
+The empty layout is always one of the finalists, so the optimizer never returns something worse than doing nothing on the check seeds.
+
+Gate, on held-out seeds 201-210, full runs, v0 = 2.0 m/s, dt 0.002 s:
+1. 0 NaN, 0 wall escapes, 0 agents inside at 300 s in all runs (4 presets x 10 seeds x empty + 3 modes).
+2. Speed mode: "beats empty" on a preset means mean time at least 3% lower AND lower on at least 7 of 10 seeds. Needed on at least 3 of 4 presets, and on the hall at least 8 of 10 seeds.
+3. Safety mode: "measurably reduces" on a preset means mean smoothed peak pressure at least 5% lower AND lower on at least 7 of 10 seeds, AND mean sustained injuries lower on at least 6 of 10 seeds. Needed on at least 3 of 4 presets. Its mean time versus empty is reported (the +5% cap is a search rule).
+4. Browser speed: reported, not bent. Pass if a full live search finishes within 15 s single-threaded or streams its first improvement within 3 s. A 200-agent run alone takes 3-10 s, so a live search is expected to FAIL this. Decision: evolution is run offline and recorded as a replay (`sim/precomputed.json`); the browser evaluates the user's own layout live against the empty room, using the same scoring.
+5. Any preset where a mode fails is reported as failed, not hidden.

@@ -88,7 +88,7 @@ async function verdict() {
   console.log(`Injured per run (mean): sustained ${(sum('injured') / all.length).toFixed(1)}, any single step ${(sum('injuredRaw') / all.length).toFixed(1)}`);
   const g1 = compare('vs empty', pillar, empty), g2 = compare('vs control', pillar, control);
 
-  console.log('\n== dt check, seeds ${V}-${V + 4}, dt 0.001 against 0.002 ==');
+  console.log(`\n== dt check, seeds ${V}-${V + 4}, dt 0.001 against 0.002 ==`);
   const fine = seeds(V, V + 4);
   let dtOk = true;
   for (const [name, circles, ref] of [['empty', [], empty], ['pillar', [lock.pillar], pillar]]) {
@@ -101,7 +101,7 @@ async function verdict() {
   }
   console.log(`dt check (smoothed pressure and time within 10%): ${dtOk ? 'PASS' : 'FAIL'}`);
 
-  console.log('\n== Faster-is-slower, empty room, seeds ${V}-${V + 9} ==');
+  console.log(`\n== Faster-is-slower, empty room, seeds ${V}-${V + 9} ==`);
   const speeds = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5], curve = [];
   for (const speed of speeds) {
     const rs = await batch([], seeds(V, V + 9), { speed });
