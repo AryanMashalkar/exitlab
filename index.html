@@ -47,7 +47,7 @@
     <div class="field">
       <div class="field-head"><label for="speed">Panic speed</label><output id="speedOut" class="num" for="speed">2.0 m/s</output></div>
       <input type="range" id="speed" min="1.5" max="3.5" step="0.1" value="2.0">
-      <p class="hint">Faster is slower. Proof is at 2.0 m/s.</p>
+      <div class="surge-row"><button type="button" class="pill" id="surgeBtn" aria-pressed="false">Crowd surge 3.0 m/s</button><span class="hint">Proof is at 2.0 m/s</span></div>
     </div>
 
     <div class="field" id="barrierBox">
@@ -142,7 +142,8 @@
     <div class="results" id="resultsBlock">
       <h2 id="resTitle" class="rail-title">Results <span class="num" id="resSeed"></span></h2>
       <div class="btn-row">
-        <button type="button" class="btn btn-primary" id="runBtn">Run my layout vs empty room</button>
+        <button type="button" class="btn btn-primary" id="runBtn">Run vs empty room</button>
+        <button type="button" class="btn btn-sm" id="shareBtn">Copy challenge link</button>
       </div>
       <div id="verdict" class="verdict" role="status" aria-live="polite" hidden></div>
       <table class="table" id="resTable">
@@ -159,6 +160,7 @@
 <script src="sim/presets.js"></script>
 <script src="sim/optimizer.js"></script>
 <script src="ui/proof.js"></script>
+  <script src="ui/share.js"></script>
 <script src="ui/pool.js"></script>
 <script src="ui/renderer.js"></script>
 <script src="ui/app.js"></script>

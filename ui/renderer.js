@@ -100,7 +100,7 @@
       ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), S(c.r), 0, Math.PI * 2);
       if (fill) { ctx.fillStyle = fill; ctx.fill(); }
       ctx.setLineDash(dashed ? [S(0.18), S(0.12)] : []);
-      ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.5, S(0.05)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = color; ctx.lineWidth = Math.max(2.2 * (fit.dpr || 1), S(0.07)); ctx.stroke(); ctx.setLineDash([]);
     }
 
     function draw(view) {
@@ -161,7 +161,10 @@
       }
 
       // Candidate ghosts from a running search, then real barriers.
-      for (const g of ghosts) ring(g, true, g.best ? OWNER.evolved : SLATE, g.best ? OWNER_SOFT.evolved : null);
+      for (const g of ghosts) {
+        if (g.best) { ring(g, false, OWNER.evolved, 'rgba(106,63,208,0.26)'); ctx.beginPath(); ctx.arc(X(g.x), Y(g.y), S(g.r) + 3 * u, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(106,63,208,0.55)'; ctx.lineWidth = 2 * u; ctx.stroke(); }
+        else ring(g, true, 'rgba(106,63,208,0.8)', 'rgba(106,63,208,0.10)');
+      }
       circles.forEach((c, i) => {
         ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), S(c.r), 0, Math.PI * 2);
         ctx.fillStyle = own; ctx.fill();

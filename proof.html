@@ -69,6 +69,20 @@
       </figure>
     </div>
   </div>
+  <h3>How sure is the held-out result?</h3>
+  <p class="hint">Each cell counts the seeds (out of 10) where the layout beat the empty room, with an exact 95% interval for the true win rate. Ten seeds is a small sample, so the intervals are wide: 9/10 still allows a win rate as low as 55%. We kept only the win counts and mean values from the run, not the per-seed values, so we cannot give a confidence interval on the mean gains. A new run would be needed for that.</p>
+  <div class="table-wrap"><table class="table dense" id="ciTable">
+    <caption class="sr-only">Seeds won out of 10 with exact 95% intervals, per venue and objective</caption>
+    <thead><tr><th scope="col">Venue</th><th scope="col">Objective</th><th scope="col" class="r">Faster</th><th scope="col" class="r">Lower crush</th><th scope="col" class="r">Fewer injured</th></tr></thead>
+    <tbody id="ciBody"></tbody>
+  </table></div>
+  <h3>Does the door flow match published values?</h3>
+  <p class="hint">Specific flow J = N / (w &times; T): people per metre of door width per second, from the empty-room mean evacuation time T. T includes the walk to the door, so J is a lower bound on the flow while the door is busy. Published planning values we found are about 1.5 people per metre per second (a Dutch fire-brigade figure) to 2.25 (a Dutch building-code figure, after Peschl), reported in a Fire Technology study (doi 10.1007/s10694-010-0202-9). This is a plausibility check, not a calibration: we did not tune the model to it, and we did not check the figures against the original sources.</p>
+  <div class="table-wrap"><table class="table dense" id="flowTable">
+    <caption class="sr-only">Specific door flow in the empty room per venue against the published range</caption>
+    <thead><tr><th scope="col">Venue</th><th scope="col" class="r">People</th><th scope="col" class="r">Door (m)</th><th scope="col" class="r">Time T (s)</th><th scope="col" class="r">J (p/m/s)</th><th scope="col">In 1.5&ndash;2.25?</th></tr></thead>
+    <tbody id="flowBody"></tbody>
+  </table></div>
   <h3>Model limits and departures from Helbing, Farkas &amp; Vicsek (2000)</h3>
   <ul class="limits">
     <li>Social-force model with circular agents (radius 0.25&ndash;0.35 m), time step 0.002 s, a seeded noise force of 0.1 m/s&sup2;. All sizes are our choices.</li>
@@ -81,6 +95,7 @@
 </main>
 
 <script src="ui/proof.js"></script>
-<script src="ui/proofpage.js"></script>
+<script src="ui/stats.js"></script>
+  <script src="ui/proofpage.js"></script>
 </body>
 </html>

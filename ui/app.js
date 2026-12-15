@@ -2,7 +2,7 @@
 // All dynamic text goes through textContent and createElement; markup is never built from strings.
 (function () {
   'use strict';
-  const P = ExitPresets, S = ExitSim, O = ExitOptimizer, R = ExitRenderer, PROOF = ExitProof;
+  const P = ExitPresets, S = ExitSim, O = ExitOptimizer, R = ExitRenderer, PROOF = ExitProof, SH = ExitShare;
   const $ = (id) => document.getElementById(id);
   const DT = S.P.dt;
   const SIM_PER_SEC = 4;       // simulated seconds per wall second at 1x: a ~100 s evacuation plays in ~25 s
@@ -16,6 +16,8 @@
   ];
   const MODE_NAME = { safety: 'cut crush', balanced: 'balanced', speed: 'exit time' };
   const MINUS = '−', TIMES = '×';
+  const SURGE = 3.0;
+  const syncSurge = () => { const on = state.speed === SURGE; $('surgeBtn').setAttribute('aria-pressed', String(on)); $('surgeBtn').textContent = on ? 'Back to 2.0 m/s' : 'Crowd surge 3.0 m/s'; };
   const TAGS = { empty: 'Baseline, fixed', yours: 'Yours: click or drag', evolved: 'Search result, fixed' };
   const MODE_NOTE = { safety: 'Lowers pressure and injuries. Time may rise a little.', balanced: 'Weighs exit time and crush together.', speed: 'Exit time only. Gains are small and venue-dependent.' };
 
@@ -335,7 +337,11 @@
       } else if (j.worse) {
         v.classList.add('marginal');
         v.append(el('strong', '', 'Worse than the empty room on this seed'), el('span', '', `${detail} The empty room may be the better choice.`));
-      } else if (j.marginal) {
+      } else if (state.presetId === 'pinch') {
+        // The control venue never earns a green banner: no objective gave a reliable gain there.
+        v.classList.add('marginal');
+        v.append(el('strong', '', 'Control venue \u2014 no reliable gain'), el('span', '', `${detail} A change this size on one seed is noise.`));
+      } else if (j.marginal || (j.crush <= 0 && j.inj <= 0.02)) {
         v.classList.add('marginal');
         v.append(el('strong', '', 'Marginal / noisy gain \u2014 empty layout may be just as good'), el('span', '', `${detail} A gain this small is within seed-to-seed noise.`));
       } else {
@@ -346,7 +352,7 @@
       v.classList.add('abstain');
       v.append(el('strong', '', 'No reliable barrier found'), el('span', '', 'The search could not beat the empty room by 3% on its check seed for this venue and objective. The empty room may be just as good.'));
     } else { v.hidden = true; return; }
-    if (state.presetId === 'pinch') v.append(el('span', '', ' This is the control venue: in the held-out test no objective gave a reliable gain here.'));
+    if (state.presetId === 'pinch') v.append(el('span', '', ' The Pinch Gate is the control venue: in the held-out test no objective gave a reliable gain here.'));
     v.hidden = false;
   }
 
@@ -466,8 +472,13 @@
 
   function bind() {
     document.querySelectorAll('input[name="mode"]').forEach((i) => i.addEventListener('change', () => { state.mode = i.value; $('modeNote').textContent = MODE_NOTE[i.value]; resetAll('verified'); }));
+    $('surgeBtn').addEventListener('click', () => {
+      const on = state.speed !== SURGE;
+      $('speed').value = on ? SURGE : 2.0; $('speed').dispatchEvent(new Event('input'));
+      if (on) flash('Crowd surge: 3.0 m/s. Exploratory. The 10-seed proof and the verified layouts are for 2.0 m/s.');
+    });
     $('speed').addEventListener('input', (e) => {
-      state.speed = Number(e.target.value); $('speedOut').textContent = `${state.speed.toFixed(1)} m/s`;
+      state.speed = Number(e.target.value); $('speedOut').textContent = `${state.speed.toFixed(1)} m/s`; syncSurge();
       state.results = {}; state.evolved = null; state.evolveAbstained = false; state.compare = false; $('compareToggle').checked = false;
       $('verdict').hidden = true; state.playing = true; renderResults(); scheduleRebuild(); say(describe()); autoEvaluate(700);
     });
@@ -507,6 +518,12 @@
     });
     $('compareLeft').addEventListener('change', (e) => { state.compareLeft = e.target.value; state.playing = true; buildSims(); });
     $('runBtn').addEventListener('click', runEvaluation);
+    $('shareBtn').addEventListener('click', async () => {
+      const hash = SH.encode(state), url = `${location.origin}${location.pathname}${hash}`, b = $('shareBtn');
+      history.replaceState(null, '', hash);
+      let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch (e) { /* not allowed here; the address bar still holds the link */ }
+      b.textContent = ok ? 'Copied!' : 'Link is in the address bar'; setTimeout(() => { b.textContent = 'Copy challenge link'; }, 2200);
+    });
     $('evolveBtn').addEventListener('click', evolve);
     attachCanvas($('canvasA'), 0); attachCanvas($('canvasB'), 1);
     window.addEventListener('beforeunload', stopPool);
@@ -514,13 +531,23 @@
 
   function init() {
     buildVenues(); bind();
-    state.circles = verifiedLayout(); state.selected = state.circles.length ? 0 : -1;
-    $('venueNote').textContent = VENUES[0].note; $('modeNote').textContent = MODE_NOTE[state.mode];
+    const shared = SH.decode(location.hash);
+    if (shared) {
+      state.presetId = shared.presetId; state.mode = shared.mode; state.seed = shared.seed; state.speed = shared.speed;
+      const legalNow = P.legal(preset(), shared.circles).ok;
+      state.circles = legalNow ? shared.circles : []; state.source = 'edited'; state.selected = state.circles.length ? 0 : -1;
+      document.querySelector(`input[name="venue"][value="${state.presetId}"]`).checked = true;
+      document.querySelector(`input[name="mode"][value="${state.mode}"]`).checked = true;
+      $('speed').value = state.speed; $('speedOut').textContent = `${state.speed.toFixed(1)} m/s`;
+      if (!legalNow) setTimeout(() => flash('That challenge link had a barrier that is not allowed here, so it started with none.'), 400);
+    } else { state.circles = verifiedLayout(); state.selected = state.circles.length ? 0 : -1; }
+    syncSurge();
+    $('venueNote').textContent = VENUES.find((v) => v.id === state.presetId).note; $('modeNote').textContent = MODE_NOTE[state.mode];
     state.compare = window.innerWidth > 760;
     $('compareToggle').checked = state.compare;
     $('seed').value = state.seed;
     buildSims(); renderBarriers(); renderResults();
-    say(state.compare ? 'Left: the empty room. Right: the verified balanced layout from the offline search, tested on 10 unseen seeds. Same crowd, same seed. Crimson means people are being crushed.' : describe());
+    say(state.compare && !shared ? 'Left: the empty room. Right: the verified balanced layout from the offline search, tested on 10 unseen seeds. Same crowd, same seed. Crimson means people are being crushed.' : describe());
     autoEvaluate(800);
     requestAnimationFrame(frame);
   }

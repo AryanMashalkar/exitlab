@@ -237,3 +237,42 @@ test('guided first use: a 3-step strip, tags that say which plan you control, he
     assert.equal((doc.match(/aria-current="page"/g) || []).length, 1, `${page} marks one current tab`);
   }
 });
+
+test('challenge links: encode then decode returns the same state; bad input is clamped or refused', () => {
+  const SH = require('./share.js');
+  const s = { presetId: 'auditorium', mode: 'safety', seed: 213, speed: 3.0, circles: [{ x: 17.6, y: 7.4, r: 0.5 }, { x: 16.1, y: 9.2, r: 0.4 }] };
+  assert.deepEqual(SH.decode(SH.encode(s)), s);
+  assert.deepEqual(SH.decode(SH.encode({ ...s, circles: [] })).circles, []);
+  const wild = SH.decode('#v=hall&m=nope&s=99999&p=9&b=1,2,9;3,4,0.1;5,6,0.4');
+  assert.equal(wild.mode, 'balanced'); assert.equal(wild.seed, 9999); assert.equal(wild.speed, 3.5);
+  assert.equal(wild.circles.length, 2); assert.deepEqual(wild.circles.map((c) => c.r), [0.6, 0.3]);
+  assert.equal(SH.decode('#v=evil&m=safety'), null);
+  assert.equal(SH.decode('#v=hall&b=a,b,c'), null);
+  assert.equal(SH.decode('#' + 'v=hall&'.repeat(60)), null);
+  assert.equal(SH.decode(''), null);
+  // every barrier a link can carry must be one the venue can check for legality
+  const P = require('../sim/presets.js');
+  assert.equal(P.legal(P.byId('hall'), SH.decode('#v=hall&b=0.5,0.5,0.5').circles).ok, false);
+});
+
+test('stats: Clopper-Pearson matches known values; door flow is N / (w T)', () => {
+  const { clopperPearson, specificFlow } = require('./stats.js');
+  const [lo, hi] = clopperPearson(9, 10); assert.ok(Math.abs(lo - 0.555) < 0.002 && Math.abs(hi - 0.9975) < 0.002, `${lo} ${hi}`);
+  const [l0, h0] = clopperPearson(0, 10); assert.equal(l0, 0); assert.ok(Math.abs(h0 - 0.3085) < 0.002);
+  const [l5, h5] = clopperPearson(5, 10); assert.ok(Math.abs(l5 - 0.1871) < 0.002 && Math.abs(h5 - 0.8129) < 0.002);
+  assert.ok(Math.abs(specificFlow(200, 1.1, 104.9) - 1.733) < 0.001);
+});
+
+test('control venue: the pinch gate never shows the green "Clear gain" banner; a no-crush-benefit result is neutral', () => {
+  const app = read('ui/app.js');
+  assert.match(app, /Control venue \\u2014 no reliable gain/);
+  assert.ok(app.indexOf("state.presetId === 'pinch'") < app.indexOf("Clear gain on seed"), 'pinch branch comes before the green one');
+  assert.match(app, /j\.crush <= 0 && j\.inj <= 0\.02/);
+});
+
+test('crowd surge pill, challenge-link button, workflow and stats are wired in', () => {
+  const html = read('index.html'), proof = read('proof.html');
+  assert.match(html, /id="surgeBtn"/); assert.match(html, /id="shareBtn"/); assert.match(html, /ui\/share\.js/);
+  assert.match(proof, /ui\/stats\.js/); assert.match(proof, /id="ciBody"/); assert.match(proof, /id="flowBody"/);
+  assert.match(read('.github/workflows/test.yml'), /node --test/);
+});

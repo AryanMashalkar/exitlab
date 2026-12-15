@@ -2,6 +2,8 @@
 
 **Live demo: [exitlab.vercel.app](https://exitlab.vercel.app)**
 
+[![tests](https://github.com/AryanMashalkar/exitlab/actions/workflows/test.yml/badge.svg)](https://github.com/AryanMashalkar/exitlab/actions/workflows/test.yml)
+
 ![ExitLab mid-evacuation: the empty room on the left, a layout with barriers on the right, same crowd, same seed. The crush heatmap is on.](docs/screenshot.png)
 
 ExitLab is an event-layout workbench for movable barriers. It simulates a panicking crowd leaving a room through one door, lets you place one or two round barriers in front of it, and shows, on the same random crowd, what the barriers do to evacuation time, peak crush pressure and sustained crush injuries. A search can also try to beat your layout, in your browser, using a pool of Web Workers.
@@ -80,6 +82,17 @@ How to read the two tables together:
 - The live search keeps most of the safety benefit on Hall, Auditorium and Bend (injuries down 34-55%, crush down 14-35%) but it is noisier: on the Hall it made evacuation 3-9% slower, and on Bend Safety and Balanced found the same layout.
 - On the Pinch Gate the live search returned layouts that were **worse** (6.6% slower, more injuries). That is why the interface shows a verdict badge ("Clear gain", "Mixed result", "Marginal / noisy gain", "Worse than the empty room") after every run, and why **Load verified layout** exists next to **Evolve live**: judge a single live result by its badge, not by these averages.
 - Measured in a real browser (Chrome, 6 workers, 20-core machine): first progress in about 3 s, search done in 14-15 s, final numbers about 4 s later.
+
+## How sure is the held-out result, and does the door flow look right?
+
+These are computed from the held-out table above, with no new runs (live on the Lab proof & limits page).
+
+- **Win counts have wide intervals.** With 10 seeds, a layout that wins 9 of 10 has an exact 95% interval of 55-100% for its true win rate; 7 of 10 gives 35-93%. We kept only win counts and mean values, not per-seed values, so we give no confidence interval on the mean gains. A new run would be needed for that.
+- **Door flow is plausible, not calibrated.** Specific flow J = N / (w x T) from the empty-room mean evacuation time comes out at 1.61 (Hall), 1.73 (Auditorium), 1.57 (Bend) and 1.71 (Pinch) people per metre per second. T includes the walk to the door, so these are lower bounds on the busy-door flow. The planning values we found are about 1.5 to 2.25 (a Dutch study in Fire Technology, doi 10.1007/s10694-010-0202-9). All four are inside that range. We did not tune the model to it and did not check the figures against the original sources.
+
+## Share a layout
+
+**Copy challenge link** puts the venue, objective, seed, panic speed and barriers in the URL hash. Whoever opens it gets the same setup. The hash is validated and clamped on load, and a barrier that is not legal in the venue is dropped. **Crowd surge 3.0 m/s** is exploratory: the proof and the verified layouts are at 2.0 m/s.
 
 ## Departures from Helbing et al. (2000) and other limits
 

@@ -43,7 +43,24 @@
     mk('text', { x: xs(2) + 8, y: yt(124.8) + 26, class: 'label-time' }, 'fastest near 2 m/s');
   }
 
+  // Win-rate intervals and door flow, both from the shipped held-out table (no new runs).
+  const DOOR = { hall: { n: 200, w: 1.0 }, auditorium: { n: 200, w: 1.1 }, bend: { n: 180, w: 1.0 }, pinch: { n: 200, w: 1.0 } };
+  function fillStats() {
+    const ci = (s) => { const k = Number(s.split('/')[0]), [lo, hi] = ExitStats.clopperPearson(k, 10); return `${s} (${Math.round(lo * 100)}\u2013${Math.round(hi * 100)}%)`; };
+    for (const v of PROOF.HELD_OUT) {
+      for (const r of v.rows) {
+        const tr = el('tr', v.id === 'pinch' ? 'control' : '');
+        [v.name, MODE[r.mode], ci(r.timeSeeds), ci(r.pressureSeeds), ci(r.injuredSeeds)].forEach((c, i) => tr.append(el(i < 2 ? 'td' : 'td', i > 1 ? 'r num' : '', c)));
+        $('ciBody').append(tr);
+      }
+      const d = DOOR[v.id], j = ExitStats.specificFlow(d.n, d.w, v.empty.time), tr = el('tr', v.id === 'pinch' ? 'control' : '');
+      [v.name, String(d.n), d.w.toFixed(1), v.empty.time.toFixed(1), j.toFixed(2), j >= 1.5 && j <= 2.25 ? 'Yes' : 'No'].forEach((c, i) => tr.append(el('td', i > 0 && i < 5 ? 'r num' : '', c)));
+      $('flowBody').append(tr);
+    }
+  }
+
   fillProofTable($('proofBody'), PROOF.HELD_OUT);
+  fillStats();
   fillProofTable($('liveBody'), PROOF.LIVE || []);
   drawCurve();
 })();
