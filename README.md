@@ -89,7 +89,7 @@ How to read the two tables together:
 
 ## Credits
 
-Built solo for the Silicon Valley Buildathon, with Claude (Anthropic) as the coding assistant and the Impeccable design skill guiding the interface. Physics after Helbing, D., Farkas, I. and Vicsek, T. (2000), "Simulating dynamical features of escape panic", Nature 407, 487-490. Fonts: IBM Plex Sans and IBM Plex Mono (SIL Open Font License), served from `ui/fonts`.
+Built solo by Aryan Mashalkar for the Silicon Valley Buildathon. Physics after Helbing, D., Farkas, I. and Vicsek, T. (2000), "Simulating dynamical features of escape panic", Nature 407, 487-490. Fonts: IBM Plex Sans and IBM Plex Mono (SIL Open Font License), served from `ui/fonts`.
 
 ## Where the history is
 
