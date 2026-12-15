@@ -1,0 +1,4 @@
+workers 14, node v26.15.0, dt 0.002, v0 2
+search: {"barriers":2,"popSize":8,"generations":8,"trainSeeds":[1,2,3],"verifySeeds":[11,12,13,14]}; held-out seeds 201-210
+
+== Evolution (offline, worker pool) ==

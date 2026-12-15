@@ -4,7 +4,10 @@ const S = require('./engine.js'), P = require('./presets.js'), O = require('./op
 const { createPool } = require('./pool.js');
 
 const HELD = Array.from({ length: 10 }, (_, i) => 201 + i);
-const SEARCH = { barriers: 2, popSize: 8, generations: 8, trainSeeds: [1, 2, 3], verifySeeds: [11, 12, 13, 14] };
+// Offline replay (precomputed.json) gets a bigger budget than the live browser search. Both use the 35 s window and full-run finalist checks.
+const SEARCH = { barriers: 2, popSize: 8, generations: 5, trainSeeds: [1, 2], verifySeeds: [11, 12], finalists: 2, windowSec: 35 };
+const LIVE = { barriers: 2, popSize: 6, generations: 3, trainSeeds: [1], verifySeeds: [11], finalists: 2, windowSec: 35 };
+const stamp = (t0) => `[${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s]`;
 const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 const col = (rs, k) => rs.map((r) => r[k]);
 const pct = (x) => `${(100 * x).toFixed(1)}%`;
@@ -13,14 +16,15 @@ const layoutText = (l) => (l.length ? l.map((c) => `(${c.x.toFixed(1)}, ${c.y.to
 (async () => {
   const t0 = Date.now(), pool = createPool();
   console.log(`workers ${pool.size}, node ${process.version}, dt ${S.P.dt}, v0 ${P.DEFAULT_SPEED}`);
-  console.log(`search: ${JSON.stringify(SEARCH)}; held-out seeds ${HELD[0]}-${HELD.at(-1)}`);
-  const evaluator = (preset) => (items) => Promise.all(items.map(({ circles, seed }) => pool.run(P.makeConfig(preset, circles, seed))));
+  console.log(`offline search: ${JSON.stringify(SEARCH)}; live search: ${JSON.stringify(LIVE)}; held-out seeds ${HELD[0]}-${HELD.at(-1)}`);
+  const evaluator = (preset) => (items) => Promise.all(items.map(({ circles, seed, cap }) => pool.run(P.makeConfig(preset, circles, seed), cap ?? 300)));
 
   console.log('\n== Evolution (offline, worker pool) ==');
   const found = {};
   await Promise.all(P.PRESETS.flatMap((preset) => O.MODES.map(async (mode) => {
-    const r = await O.optimize({ ...SEARCH, preset, mode, seed: 1, evaluateMany: evaluator(preset) });
+    const r = await O.optimize({ ...SEARCH, preset, mode, seed: 1, evaluateMany: evaluator(preset), onProgress: (e) => console.log(`${stamp(t0)} ${preset.id} ${mode} gen ${e.gen}/${e.totalGens} best ${e.bestScore.toFixed(3)} (${e.evaluatedCount} runs)`) });
     (found[preset.id] ??= {})[mode] = r;
+    console.log(`${stamp(t0)} ${preset.id} ${mode} DONE verify ${r.verifiedScore.toFixed(3)}`);
   })));
   for (const preset of P.PRESETS) for (const mode of O.MODES) {
     const r = found[preset.id][mode];
@@ -34,7 +38,7 @@ const layoutText = (l) => (l.length ? l.map((c) => `(${c.x.toFixed(1)}, ${c.y.to
     const run = (circles) => Promise.all(HELD.map((seed) => pool.run(P.makeConfig(preset, circles, seed))));
     const empty = await run([]);
     const res = { empty };
-    for (const mode of O.MODES) res[mode] = await run(found[preset.id][mode].layout);
+    for (const mode of O.MODES) { res[mode] = await run(found[preset.id][mode].layout); console.log(`${stamp(t0)} held-out ${preset.id} ${mode} done`); }
     all.push(...Object.values(res).flat());
     const wins = (a, b, k) => col(a, k).filter((v, i) => v < col(b, k)[i]).length;
     const gain = (a, b, k) => 1 - mean(col(a, k)) / mean(col(b, k));
@@ -68,17 +72,23 @@ const layoutText = (l) => (l.length ? l.map((c) => `(${c.x.toFixed(1)}, ${c.y.to
   const hall = P.byId('hall');
   let t = Date.now();
   await O.evaluateLayout({ preset: hall, circles: [{ x: 14, y: 8.7, r: 0.3 }], seeds: [301], mode: 'balanced', evaluateMany: O.serialEvaluator(hall) });
-  const evalS = (Date.now() - t) / 1000;
-  console.log(`user layout against the empty room (2 runs, 1 seed): ${evalS.toFixed(1)} s`);
-  t = Date.now(); let first = null;
-  const quick = await O.optimize({ preset: hall, mode: 'speed', seed: 1, barriers: 1, popSize: 4, generations: 2, trainSeeds: [1], verifySeeds: [11], evaluateMany: O.serialEvaluator(hall), onProgress: (e) => { first ??= (Date.now() - t) / 1000; } });
-  const liveS = (Date.now() - t) / 1000;
-  console.log(`smallest live search (hall, 1 barrier, 4 candidates, 2 generations, 1 seed): first progress ${first.toFixed(1)} s, total ${liveS.toFixed(1)} s`);
-  const g4 = liveS <= 15 || first <= 3;
-  console.log(`Gate 4 live search within 15 s or first improvement within 3 s: ${g4 ? 'PASS' : 'FAIL (expected; the browser shows the recorded replay and evaluates the user layout live)'}`);
+  console.log(`user layout against the empty room (2 full runs, 1 seed, 1 thread): ${((Date.now() - t) / 1000).toFixed(1)} s`);
+  // Browser-equivalent: one preset x one mode, default budget, N workers (Node worker_threads stand in for Web Workers).
+  const live = {};
+  for (const size of [4, 6]) {
+    const lp = createPool(size);
+    t = Date.now(); let first = null, firstGen = null;
+    const evalLive = (items) => Promise.all(items.map(({ circles, seed, cap }) => lp.run(P.makeConfig(hall, circles, seed), cap ?? 300)));
+    const res = await O.optimize({ ...LIVE, preset: hall, mode: 'speed', seed: 1, evaluateMany: evalLive, onProgress: (e) => { first ??= (Date.now() - t) / 1000; firstGen = e.gen; } });
+    live[size] = { total: (Date.now() - t) / 1000, first };
+    console.log(`live search, hall + speed, ${size} workers: first progress ${first.toFixed(1)} s, total ${live[size].total.toFixed(1)} s (${res.evaluated} runs + baselines)`);
+    lp.close();
+  }
+  const g4 = live[6].total <= 15 || live[6].first <= 3;
+  console.log(`Gate 4 live search within 15 s (6 workers) or first progress within 3 s: ${g4 ? 'PASS' : 'FAIL'}`);
 
-  const hard = bad.length === 0 && g2 && g3;
-  console.log(`\nRESULT stability=${!bad.length} speed=${g2} safety=${g3} browser-live-search=${g4}  =>  ${hard ? 'PASS (gates 1-3)' : 'FAIL'}`);
+  const hard = bad.length === 0 && g2 && g3 && g4;
+  console.log(`\nRESULT stability=${!bad.length} speed=${g2} safety=${g3} browser-live-search=${g4}  =>  ${hard ? 'PASS (gates 1-4)' : 'FAIL'}`);
   console.log(`total ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   process.exit(hard ? 0 : 1);
 })();

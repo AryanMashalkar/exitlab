@@ -10,9 +10,13 @@
   const gauss = (rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
 
   // Metrics of one run relative to the empty room on the same seed.
-  const relative = (r, base) => ({
-    tr: r.time / base.time, pr: r.smooth / base.smooth, ir: r.injured / Math.max(base.injured, 1),
-    bad: Boolean(r.nan || r.wallEscapes || r.stuck),
+  // Full runs: tr is the evacuation-time ratio. Window runs (search only, stopped at windowSec): tr is
+  // 1 + (empty room exits - layout exits) / crowd, so fewer exits than the empty room is above 1, and
+  // agents still inside at the cutoff are expected, not an error.
+  const relative = (r, base, windowed = false) => ({
+    tr: windowed ? 1 + (base.escaped - r.escaped) / (r.escaped + r.stuck) : r.time / base.time,
+    pr: r.smooth / base.smooth, ir: r.injured / Math.max(base.injured, 1),
+    bad: Boolean(r.nan || r.wallEscapes || (!windowed && r.stuck)),
   });
 
   // Lower is better; 1 means "same as the empty room".
@@ -56,36 +60,39 @@
 
   async function optimize(o) {
     const { preset, mode, evaluateMany, onProgress = () => {} } = o;
-    const barriers = o.barriers ?? 2, popSize = o.popSize ?? 8, generations = o.generations ?? 8;
-    const trainSeeds = o.trainSeeds ?? [1, 2, 3], verifySeeds = o.verifySeeds ?? [11, 12, 13, 14];
+    const barriers = o.barriers ?? 2, popSize = o.popSize ?? 6, generations = o.generations ?? 4;
+    const trainSeeds = o.trainSeeds ?? [1], verifySeeds = o.verifySeeds ?? [11], finalistCount = o.finalists ?? 2;
+    const win = o.windowSec ?? 35; // search-only proxy; null/0 = full runs everywhere (the old behaviour)
     if (!MODES.includes(mode)) throw new Error(`unknown mode ${mode}`);
     const rng = S.rng((o.seed ?? 1) * 7919 + 13), started = Date.now();
     let evaluated = 0;
-    const baseline = async (seeds) => Object.fromEntries((await evaluateMany(seeds.map((seed) => ({ circles: [], seed })))).map((r, i) => [seeds[i], r]));
-    const baseTrain = await baseline(trainSeeds);
-    const emptyBaseline = summary(trainSeeds.map((s) => baseTrain[s]));
+    const baseline = async (seeds, cap) => Object.fromEntries((await evaluateMany(seeds.map((seed) => ({ circles: [], seed, cap })))).map((r, i) => [seeds[i], r]));
+    const baseTrainP = baseline(trainSeeds, win || undefined); // runs beside the first population, not before it
+    let baseTrain, emptyBaseline;
     const cache = new Map();
 
     // Score every layout on the given seeds; one batch so a worker pool can run them side by side.
-    async function scoreAll(layouts, seeds, base, tag) {
+    async function scoreAll(layouts, seeds, base, tag, cap) {
       const todo = layouts.filter((l) => !cache.has(tag + key(l)));
-      const items = [...new Map(todo.map((l) => [key(l), l])).values()].flatMap((circles) => seeds.map((seed) => ({ circles, seed })));
-      const out = await evaluateMany(items);
+      const items = [...new Map(todo.map((l) => [key(l), l])).values()].flatMap((circles) => seeds.map((seed) => ({ circles, seed, cap })));
+      const [out, baseR] = await Promise.all([evaluateMany(items), base]);
+      base = baseR;
       evaluated += items.length;
       items.forEach((it, i) => {
         const k = tag + key(it.circles);
         if (!cache.has(k)) cache.set(k, []);
-        cache.get(k).push(relative(out[i], base[it.seed]));
+        cache.get(k).push(relative(out[i], base[it.seed], Boolean(cap)));
       });
       return layouts.map((l) => scoreMetrics(mode, cache.get(tag + key(l))));
     }
     const rank = async (layouts) => {
-      const s = await scoreAll(layouts, trainSeeds, baseTrain, 't');
+      const s = await scoreAll(layouts, trainSeeds, baseTrain ?? baseTrainP, 't', win || undefined);
       return layouts.map((layout, i) => ({ layout, score: s[i] })).sort((a, b) => a.score - b.score);
     };
     const dedupe = (items) => [...new Map(items.map((it) => [key(it.layout), it])).values()];
 
     let pop = await rank(Array.from({ length: popSize }, () => randomLayout(preset, rng, barriers)));
+    baseTrain = await baseTrainP; emptyBaseline = summary(trainSeeds.map((s) => baseTrain[s]));
     const history = [];
     const report = (gen) => {
       const e = { gen, totalGens: generations, bestScore: pop[0].score, bestLayout: pop[0].layout, emptyBaseline, evaluatedCount: evaluated, elapsedMs: Date.now() - started };
@@ -101,13 +108,15 @@
     }
 
     // Finalists are re-scored on seeds the search never saw. The empty layout is always a finalist.
-    const baseVerify = await baseline(verifySeeds);
-    const finalists = [...pop.slice(0, 3).map((p) => p.layout), []];
-    const verified = await scoreAll(finalists, verifySeeds, baseVerify, 'v');
+    // Verification is always on full evacuations, whatever window the search used.
+    const baseVerify = baseline(verifySeeds); // a promise: runs beside the finalists
+    const finalists = [...pop.slice(0, finalistCount).map((p) => p.layout), []];
+    const verified = [...await scoreAll(finalists.slice(0, -1), verifySeeds, baseVerify, 'v'), null]; // empty layout needs no run
     const emptyScore = scoreMetrics(mode, verifySeeds.map(() => ({ tr: 1, pr: 1, ir: 1, bad: false })));
+    verified[finalists.length - 1] = emptyScore;
     let best = finalists.length - 1;
     finalists.forEach((l, i) => { if (l.length && verified[i] < Math.min(verified[best], emptyScore) - 1e-9) best = i; });
-    return { layout: finalists[best], verifiedScore: best === finalists.length - 1 ? emptyScore : verified[best], searchScore: pop[0].score, emptyBaseline, evaluated, elapsedMs: Date.now() - started, history };
+    return { windowSec: win || null, layout: finalists[best], verifiedScore: verified[best], searchScore: pop[0].score, emptyBaseline, evaluated, elapsedMs: Date.now() - started, history };
   }
 
   // A user-drawn layout on the same footing as an evolved one: same legality rules, same seeds, same score.
@@ -123,7 +132,7 @@
   function serialEvaluator(preset, extra = {}) {
     return async (items) => {
       const out = [];
-      for (const { circles, seed } of items) { out.push(S.run(P.makeConfig(preset, circles, seed, extra), CAP_SECONDS)); await null; }
+      for (const { circles, seed, cap } of items) { out.push(S.run(P.makeConfig(preset, circles, seed, extra), cap ?? CAP_SECONDS)); await null; }
       return out;
     };
   }

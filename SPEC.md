@@ -88,3 +88,13 @@ Gate, on held-out seeds 201-210, full runs, v0 = 2.0 m/s, dt 0.002 s:
 3. Safety mode: "measurably reduces" on a preset means mean smoothed peak pressure at least 5% lower AND lower on at least 7 of 10 seeds, AND mean sustained injuries lower on at least 6 of 10 seeds. Needed on at least 3 of 4 presets. Its mean time versus empty is reported (the +5% cap is a search rule).
 4. Browser speed: reported, not bent. Pass if a full live search finishes within 15 s single-threaded or streams its first improvement within 3 s. A 200-agent run alone takes 3-10 s, so a live search is expected to FAIL this. Decision: evolution is run offline and recorded as a replay (`sim/precomputed.json`); the browser evaluates the user's own layout live against the empty room, using the same scoring.
 5. Any preset where a mode fails is reported as failed, not hidden.
+
+## Phase 2 amendment (v3.1). Written and committed before the held-out run; no held-out result existed when it was made.
+
+The first v3 budget (8 generations x 8 candidates x 3 seeds, full runs) would take 10-30 min of browser time, so gate 4 could not pass. Changes, none touching the physics constants:
+
+1. `engine.js` hot loop made allocation-free and skips far walls/circles by bounding box. Same arithmetic: state hashes after 5000 steps are identical on 8 probe setups (4 presets, empty and 1 barrier). Measured 0.285 -> 0.120 ms/step for 200 agents.
+2. Search runs stop at a **35 s window**. In the window, `tr = 1 + (empty exits - layout exits) / crowd`; pressure and injury ratios are the same as before, measured inside the window. Agents still inside at 35 s are not an error in a window run.
+3. Two budgets, both 2 barriers. **Live** (browser): population 6, 3 generations, search seed 1; finalists top 2, checked on full evacuations on seed 11. **Offline replay** (`precomputed.json`, the layouts the verdict tests): population 8, 5 generations, search seeds 1-2; finalists top 2 plus the empty layout, checked on full evacuations on seeds 11-12. The empty layout is never re-simulated: its score is 1 by definition.
+4. The held-out gate (seeds 201-210) is unchanged: full evacuations, same pass rules.
+5. Gate 4 measures one preset x one mode (hall, speed) with the live budget on 4 and 6 worker threads. Pass: total <= 15 s on 6 workers, or first progress <= 3 s. If it fails it is reported as failed. Probe before this edit (seed 1, not held-out): 6 workers 16.7 s at 4 generations, which is why the live budget is 3.

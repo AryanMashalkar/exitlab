@@ -104,10 +104,14 @@
       const l = Math.hypot(x, y);
       fx[c] = l ? x / l : 1; fy[c] = l ? y / l : 0; // goal cells point out of the door
     }
-    return (px, py) => {
+    const at = (px, py) => {
       const i = Math.max(0, Math.min(nx - 1, Math.floor(px / CELL))), j = Math.max(0, Math.min(ny - 1, Math.floor(py / CELL)));
       return [fx[j * nx + i], fy[j * nx + i]];
     };
+    // Allocation-free lookup for the hot loop: same cell, same value, no per-call array.
+    at.cell = (px, py) => Math.max(0, Math.min(ny - 1, Math.floor(py / CELL))) * nx + Math.max(0, Math.min(nx - 1, Math.floor(px / CELL)));
+    at.fx = fx; at.fy = fy;
+    return at;
   }
 
   // Seeded, obstacle-independent start positions, so every layout of one seed is a paired comparison.
@@ -130,6 +134,13 @@
     const list = cfg.agents ?? spawn(cfg, random);
     const n = list.length, speed = cfg.speed, noise = cfg.noise ?? P.noise, dt = cfg.dt ?? P.dt;
     const field = flowField(cfg, segments, circles);
+    const box = segments.map(([a, b, c, d]) => [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)]);
+    function segDistInto(px, py, s) { // same arithmetic as segDist, results in sd, spx, spy
+      const x1 = s[0], y1 = s[1], dx = s[2] - x1, dy = s[3] - y1;
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)));
+      spx = x1 + t * dx; spy = y1 + t * dy;
+      sd = Math.hypot(px - x1 - t * dx, py - y1 - t * dy);
+    }
     const col = (key) => Float64Array.from(list, (a) => a[key]);
     const x = col('x'), y = col('y'), vx = col('vx'), vy = col('vy'), r = col('r');
     const ax = new Float64Array(n), ay = new Float64Array(n), pressure = new Float64Array(n);
@@ -144,6 +155,7 @@
     const sim = { time: 0, escaped: 0, peakPressure: 0, smoothPeak: 0, x, y, vx, vy, r, out, pressure, injured, n };
 
     // Body and friction force on agent i from a contact with unit normal (nx, ny) pointing at i.
+    let cfx = 0, cfy = 0, sd = 0, spx = 0, spy = 0; // scratch results: no per-call arrays in the hot loop
     function contact(i, nx, ny, gap, dvx, dvy) {
       let f = P.A * Math.exp(-gap / P.B), fx = f * nx, fy = f * ny;
       if (gap < 0) {
@@ -153,7 +165,7 @@
         pressure[i] += body;
       }
       ax[i] += fx / P.mass; ay[i] += fy / P.mass;
-      return [fx, fy];
+      cfx = fx; cfy = fy;
     }
 
     sim.step = function () {
@@ -161,9 +173,9 @@
       for (let i = 0; i < n; i++) {
         pressure[i] = 0;
         if (out[i]) continue;
-        const [ex, ey] = field(x[i], y[i]);
-        ax[i] = (speed * ex - vx[i]) / P.tau;
-        ay[i] = (speed * ey - vy[i]) / P.tau;
+        const fc = field.cell(x[i], y[i]);
+        ax[i] = (speed * field.fx[fc] - vx[i]) / P.tau;
+        ay[i] = (speed * field.fy[fc] - vy[i]) / P.tau;
         if (noise) {
           const m = noise * Math.sqrt(-2 * Math.log(1 - random())), t = 2 * Math.PI * random();
           ax[i] += m * Math.cos(t); ay[i] += m * Math.sin(t);
@@ -180,20 +192,26 @@
             for (let j = head[b * gx + a]; j >= 0; j = next[j]) {
               if (j <= i) continue;
               const dx = x[i] - x[j], dy = y[i] - y[j], sum = r[i] + r[j], d2 = dx * dx + dy * dy;
-              if (d2 > (sum + P.cutoff) ** 2 || d2 === 0) continue;
+              const reach = sum + P.cutoff;
+              if (d2 > reach * reach || d2 === 0) continue;
               const d = Math.sqrt(d2), gap = d - sum;
-              const [fx, fy] = contact(i, dx / d, dy / d, gap, vx[j] - vx[i], vy[j] - vy[i]);
-              ax[j] -= fx / P.mass; ay[j] -= fy / P.mass;
+              contact(i, dx / d, dy / d, gap, vx[j] - vx[i], vy[j] - vy[i]);
+              ax[j] -= cfx / P.mass; ay[j] -= cfy / P.mass;
               if (gap < 0) pressure[j] += -P.k * gap;
             }
           }
         }
-        for (const s of segments) {
-          const [d, px, py] = segDist(x[i], y[i], s);
-          if (d - r[i] < P.cutoff && d > 0) contact(i, (x[i] - px) / d, (y[i] - py) / d, d - r[i], -vx[i], -vy[i]);
+        const px = x[i], py = y[i], near = P.cutoff + r[i];
+        for (let q = 0; q < segments.length; q++) {
+          const b = box[q]; // outside the segment's box grown by `near`, the distance is certainly beyond the cutoff
+          if (px < b[0] - near || px > b[2] + near || py < b[1] - near || py > b[3] + near) continue;
+          segDistInto(x[i], y[i], segments[q]);
+          if (sd - r[i] < P.cutoff && sd > 0) contact(i, (x[i] - spx) / sd, (y[i] - spy) / sd, sd - r[i], -vx[i], -vy[i]);
         }
-        for (const c of circles) {
-          const dx = x[i] - c.x, dy = y[i] - c.y, d = Math.hypot(dx, dy), gap = d - c.r - r[i];
+        for (let q = 0; q < circles.length; q++) {
+          const c = circles[q], dx = x[i] - c.x, dy = y[i] - c.y;
+          if (Math.abs(dx) > c.r + near || Math.abs(dy) > c.r + near) continue;
+          const d = Math.hypot(dx, dy), gap = d - c.r - r[i];
           if (gap < P.cutoff && d > 0) contact(i, dx / d, dy / d, gap, -vx[i], -vy[i]);
         }
       }
