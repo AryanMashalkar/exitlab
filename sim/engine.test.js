@@ -82,3 +82,25 @@ test('spawn positions do not depend on the obstacles', () => {
   const two = S.createSim({ ...base, circles: [{ x: 13, y: 7.5, r: 0.5 }] });
   assert.deepStrictEqual([...one.x, ...one.y, ...one.r], [...two.x, ...two.y, ...two.r]);
 });
+
+test('a brief contact spike is not a sustained crush injury', () => {
+  const sim = open([a(20, 20), a(20.2, 20)]); // 0.4 m of overlap: huge force, gone within ~30 ms
+  steps(sim, 200);
+  assert.ok(sim.peakPressure > S.P.injury, `raw peak ${sim.peakPressure}`);
+  assert.ok(sim.smoothPeak < sim.peakPressure / 2, `smooth ${sim.smoothPeak}`);
+  const c = sim.check();
+  assert.deepStrictEqual([c.injured, c.injuredRaw], [0, 2]);
+});
+
+test('an agent squeezed for half a second is a sustained crush injury', () => {
+  const sim = open([a(20, 20)], { circles: [{ x: 20, y: 19.3, r: 0.5 }, { x: 20, y: 20.7, r: 0.5 }] });
+  steps(sim, 250);
+  assert.strictEqual(sim.check().injured, 1);
+  assert.ok(sim.smoothPeak > S.P.injury);
+});
+
+test('the step size can be halved', () => {
+  const sim = open([a(10, 10)], { dt: 0.001 });
+  steps(sim, 1000);
+  assert.ok(Math.abs(sim.time - 1) < 1e-9);
+});

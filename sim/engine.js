@@ -6,6 +6,7 @@
     k: 1.2e5, kappa: 2.4e5, // body compression kg/s^2, sliding friction kg/(m s)
     rMin: 0.25, rMax: 0.35, // m
     injury: 1600, // N/m: radial contact force over circumference
+    hold: 0.25, smooth: 0.25, // s: injury must last this long; time constant of the smoothed pressure
     cutoff: 0.5, // m of surface gap beyond which social force (< 4 N) is ignored
     noise: 0.1, // fluctuation, m/s^2 (standard deviation); breaks exact symmetric deadlocks
   };
@@ -124,18 +125,19 @@
     const segments = [...walls(cfg), ...(cfg.segments ?? [])];
     const random = rng(cfg.seed ?? 1);
     const list = cfg.agents ?? spawn(cfg, random);
-    const n = list.length, speed = cfg.speed, noise = cfg.noise ?? P.noise;
+    const n = list.length, speed = cfg.speed, noise = cfg.noise ?? P.noise, dt = cfg.dt ?? P.dt;
     const field = flowField(cfg, segments, circles);
     const col = (key) => Float64Array.from(list, (a) => a[key]);
     const x = col('x'), y = col('y'), vx = col('vx'), vy = col('vy'), r = col('r');
     const ax = new Float64Array(n), ay = new Float64Array(n), pressure = new Float64Array(n);
-    const out = new Uint8Array(n), injured = new Uint8Array(n), escapedWall = new Uint8Array(n);
+    const out = new Uint8Array(n), injured = new Uint8Array(n), injuredRaw = new Uint8Array(n), escapedWall = new Uint8Array(n);
+    const smooth = new Float64Array(n), held = new Float64Array(n);
     const size = 2 * P.rMax + P.cutoff;
     const gx = Math.ceil((cfg.width + 2) / size) + 2, gy = Math.ceil(cfg.height / size) + 2;
     const head = new Int32Array(gx * gy), next = new Int32Array(n);
     const cellX = (v) => Math.max(0, Math.min(gx - 1, Math.floor(v / size) + 1));
     const cellY = (v) => Math.max(0, Math.min(gy - 1, Math.floor(v / size) + 1));
-    const sim = { time: 0, escaped: 0, peakPressure: 0, x, y, vx, vy, r, out, pressure, injured, n };
+    const sim = { time: 0, escaped: 0, peakPressure: 0, smoothPeak: 0, x, y, vx, vy, r, out, pressure, injured, n };
 
     // Body and friction force on agent i from a contact with unit normal (nx, ny) pointing at i.
     function contact(i, nx, ny, gap, dvx, dvy) {
@@ -194,25 +196,27 @@
         if (out[i]) continue;
         pressure[i] /= 2 * Math.PI * r[i];
         if (pressure[i] > sim.peakPressure) sim.peakPressure = pressure[i];
-        if (pressure[i] > P.injury) injured[i] = 1;
-        vx[i] += ax[i] * P.dt; vy[i] += ay[i] * P.dt;
+        smooth[i] += (pressure[i] - smooth[i]) * dt / P.smooth;
+        if (smooth[i] > sim.smoothPeak) sim.smoothPeak = smooth[i];
+        if (pressure[i] > P.injury) { injuredRaw[i] = 1; if ((held[i] += dt) >= P.hold) injured[i] = 1; } else held[i] = 0;
+        vx[i] += ax[i] * dt; vy[i] += ay[i] * dt;
         const ox = x[i];
-        x[i] += vx[i] * P.dt; y[i] += vy[i] * P.dt;
+        x[i] += vx[i] * dt; y[i] += vy[i] * dt;
         const inDoor = Math.abs(y[i] - cfg.exit.y) < cfg.exit.width / 2;
         if (ox <= cfg.width && x[i] > cfg.width && inDoor) { out[i] = 1; sim.escaped++; }
         else if (x[i] < 0 || x[i] > cfg.width || y[i] < 0 || y[i] > cfg.height) escapedWall[i] = 1;
       }
-      sim.time += P.dt;
+      sim.time += dt;
     };
 
     sim.direction = field;
     sim.check = () => {
-      let nan = 0, wallEscapes = 0, hurt = 0;
+      let nan = 0, wallEscapes = 0, hurt = 0, hurtRaw = 0;
       for (let i = 0; i < n; i++) {
         if (!Number.isFinite(x[i] + y[i] + vx[i] + vy[i])) nan++;
-        wallEscapes += escapedWall[i]; hurt += injured[i];
+        wallEscapes += escapedWall[i]; hurt += injured[i]; hurtRaw += injuredRaw[i];
       }
-      return { nan, wallEscapes, injured: hurt };
+      return { nan, wallEscapes, injured: hurt, injuredRaw: hurtRaw };
     };
     sim.hash = () => {
       let h = 2166136261;
@@ -229,7 +233,7 @@
       sim.step();
       if (++steps % 500 === 0 && sim.check().nan) break;
     }
-    return { time: sim.time, escaped: sim.escaped, stuck: sim.n - sim.escaped, peak: sim.peakPressure, ...sim.check() };
+    return { time: sim.time, escaped: sim.escaped, stuck: sim.n - sim.escaped, peak: sim.peakPressure, smooth: sim.smoothPeak, ...sim.check() };
   }
 
   const api = { P, rng, createSim, run };
