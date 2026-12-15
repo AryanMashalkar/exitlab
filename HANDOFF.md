@@ -196,7 +196,7 @@ total 338 s
 ## 9. Known weaknesses
 - The vs-empty time gain of 14.9% is inflated by two empty-room runs that hit the 300 s cap; the median gain is 11.4%.
 - Sustained injuries are about 120 of 200 and smoothed peak pressure about 9500 N/m, twice the 4450 N/m the paper cites as the highest real value. The dt check shows this is the model at 3 m/s, not a numerical spike. It is still not a number to show a judge.
-- The chosen pillar is a 0.3 m column 1 m in front of the door and 1.2 m off its axis, selected from 22 candidates.
+- The chosen pillar is a 0.3 m column 1 m in front of the door and 1.2 m off its axis, selected from 21 candidates.
 - Stuck agents are unexplained (no investigation: a third change was not allowed). They may be a flow-field trap near the door posts.
 - At 1000 agents a 16 ms frame costs 16.6 ms: no headroom.
 - Speed 1 m/s runs hit the cap legitimately (about 270 s needed).
