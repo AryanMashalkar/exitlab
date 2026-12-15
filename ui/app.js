@@ -1,4 +1,4 @@
-// ExitLab workbench. Wires the frozen simulation (sim/*.js) to the canvas, the Web Worker pool and the proof drawer.
+// ExitLab workbench. Wires the frozen simulation (sim/*.js) to the canvas, the Web Worker pool. The proof lives on its own page (proof.html).
 // All dynamic text goes through textContent and createElement; markup is never built from strings.
 (function () {
   'use strict';
@@ -70,7 +70,7 @@
       const canvas = $(i ? 'canvasB' : 'canvasA');
       const prev = slots[i];
       slots[i] = { kind: k.kind, circles: k.circles, cfg, sim, heat: R.createHeat(cfg), arrows: R.makeArrows(sim, cfg, k.circles), canvas, renderer: prev ? prev.renderer : R.createRenderer(canvas), nameEl: $(i ? 'nameB' : 'nameA'), liveEl: $(i ? 'liveB' : 'liveA') };
-      slots[i].nameEl.textContent = kindName(k.kind);
+      slots[i].nameEl.textContent = kindName(k.kind); slots[i].nameEl.dataset.kind = k.kind;
     });
     slots.length = kinds.length;
     state.finished = false;
@@ -118,7 +118,7 @@
     }
     slots.forEach((s, i) => {
       s.renderer.draw({
-        preset: preset(), circles: s.kind === 'yours' ? state.circles : s.circles, sim: s.sim, heat: s.heat, showHeat: state.heat, arrows: s.arrows,
+        kind: s.kind, preset: preset(), circles: s.kind === 'yours' ? state.circles : s.circles, sim: s.sim, heat: s.heat, showHeat: state.heat, arrows: s.arrows,
         ghosts: s.kind === 'yours' ? state.ghosts : [], selected: s.kind === 'yours' ? state.selected : -1, illegal: s.kind === 'yours' ? state.illegal : null, editable: s.kind === 'yours' && !state.busy,
       });
       const chk = s.sim.check();
@@ -454,48 +454,13 @@
   function buildVenues() {
     const wrap = $('venues');
     VENUES.forEach((v, i) => {
-      const lab = el('label', 'choice'), inp = el('input'); inp.type = 'radio'; inp.name = 'venue'; inp.value = v.id; inp.checked = i === 0;
+      const lab = el('label', `choice v-${v.id}`), inp = el('input'); inp.type = 'radio'; inp.name = 'venue'; inp.value = v.id; inp.checked = i === 0;
       lab.append(inp, el('span', 'choice-main', v.name), el('span', 'choice-note', v.note));
       inp.addEventListener('change', () => { state.presetId = v.id; $('venueNote').textContent = v.note; resetAll('verified'); heatReset(); });
       wrap.append(lab);
     });
   }
   const heatReset = () => slots.forEach((s) => { s.heat = R.createHeat(s.cfg); });
-
-  function buildProof() {
-    fillProofTable($('proofBody'), PROOF.HELD_OUT);
-    fillProofTable($('liveBody'), PROOF.LIVE || []);
-    drawCurve();
-  }
-  function fillProofTable(body, venues) {
-    const row = (cls, cells, head) => { const tr = el('tr', cls); cells.forEach((c, i) => { const td = el(i === 0 && head ? 'th' : 'td', i > 2 ? 'r num' : '', c); if (i === 0 && head) td.scope = 'row'; tr.append(td); }); body.append(tr); };
-    for (const v of venues) {
-      const ctrl = v.id === 'pinch' ? 'control' : '';
-      row(`zone ${ctrl}`, [v.name, 'Empty room', 'no barrier', `${v.empty.time.toFixed(1)} s`, `${v.empty.smooth.toLocaleString('en-US')} N/m`, `${v.empty.injured.toFixed(1)}`], true);
-      for (const r of v.rows) {
-        row(ctrl, ['', r.mode === 'safety' ? 'Cut crush' : r.mode === 'balanced' ? 'Balanced' : 'Exit time', r.layout, `${r.time.replace('-', MINUS)} · ${r.timeSeeds}`, `${r.pressure.replace('-', MINUS)} · ${r.pressureSeeds}`, `${r.injured} · ${r.injuredSeeds}`], false);
-      }
-    }
-  }
-  function drawCurve() {
-    const NS = 'http://www.w3.org/2000/svg', svg = $('curve'), W = 360, H = 230, m = { l: 34, r: 34, t: 26, b: 36 };
-    const mk = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; svg.append(n); return n; };
-    const xs = (v) => m.l + (v - 1) / 4 * (W - m.l - m.r), yt = (v) => H - m.b - (v - 100) / 120 * (H - m.t - m.b), yi = (v) => H - m.b - v / 180 * (H - m.t - m.b);
-    for (let s = 1; s <= 5; s++) { mk('line', { class: 'gridline', x1: xs(s), x2: xs(s), y1: m.t, y2: H - m.b }); mk('text', { x: xs(s), y: H - m.b + 13, 'text-anchor': 'middle' }, String(s)); }
-    for (const t of [100, 160, 220]) { mk('line', { class: 'gridline', x1: m.l, x2: W - m.r, y1: yt(t), y2: yt(t) }); mk('text', { x: m.l - 5, y: yt(t) + 3, 'text-anchor': 'end', class: 'label-time' }, String(t)); }
-    for (const t of [0, 90, 180]) mk('text', { x: W - m.r + 5, y: yi(t) + 3, class: 'label-inj' }, String(t));
-    mk('line', { class: 'axis', x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b });
-    mk('text', { x: (m.l + W - m.r) / 2, y: H - 4, 'text-anchor': 'middle' }, 'panic speed v0 (m/s)');
-    mk('text', { x: 2, y: 12, class: 'label-time' }, 'time (s)');
-    mk('text', { x: W - 2, y: 12, 'text-anchor': 'end', class: 'label-inj' }, 'injured');
-    mk('polyline', { class: 'line-time', points: PROOF.CURVE.map((c) => `${xs(c.speed)},${yt(c.time)}`).join(' ') });
-    mk('polyline', { class: 'line-inj', points: PROOF.CURVE.map((c) => `${xs(c.speed)},${yi(c.injured)}`).join(' ') });
-    for (const c of PROOF.CURVE) {
-      mk('circle', { class: 'dot-time', cx: xs(c.speed), cy: yt(c.time), r: 3 }).append(Object.assign(document.createElementNS(NS, 'title'), { textContent: `${c.speed} m/s: ${c.time} s, ${c.injured} injured` }));
-      mk('circle', { class: 'dot-inj', cx: xs(c.speed), cy: yi(c.injured), r: 2.5 });
-    }
-    mk('text', { x: xs(2) + 8, y: yt(124.8) + 26, class: 'label-time' }, 'fastest near 2 m/s');
-  }
 
   function bind() {
     document.querySelectorAll('input[name="mode"]').forEach((i) => i.addEventListener('change', () => { state.mode = i.value; $('modeNote').textContent = MODE_NOTE[i.value]; resetAll('verified'); }));
@@ -520,7 +485,6 @@
       else flash('The offline search abstained for this venue and objective: the verified answer is no barrier.');
       autoEvaluate(300);
     });
-    $('openProof').addEventListener('click', () => { if ($('proof').hidden) $('proofToggle').click(); else $('proof').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     $('radius').addEventListener('input', (e) => {
       if (state.selected < 0) return;
       const next = copy(state.circles); next[state.selected].r = Number(e.target.value);
@@ -542,17 +506,12 @@
     $('compareLeft').addEventListener('change', (e) => { state.compareLeft = e.target.value; state.playing = true; buildSims(); });
     $('runBtn').addEventListener('click', runEvaluation);
     $('evolveBtn').addEventListener('click', evolve);
-    $('proofToggle').addEventListener('click', () => {
-      const open = $('proof').hidden;
-      $('proof').hidden = !open; $('proofToggle').setAttribute('aria-expanded', String(open));
-      if (open) $('proof').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
     attachCanvas($('canvasA'), 0); attachCanvas($('canvasB'), 1);
     window.addEventListener('beforeunload', stopPool);
   }
 
   function init() {
-    buildVenues(); buildProof(); bind();
+    buildVenues(); bind();
     state.circles = verifiedLayout(); state.selected = state.circles.length ? 0 : -1;
     $('venueNote').textContent = VENUES[0].note; $('modeNote').textContent = MODE_NOTE[state.mode];
     state.compare = window.innerWidth > 760;

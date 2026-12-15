@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; worker-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'">
+<title>How ExitLab works and what it proved</title>
+<meta name="description" content="The idea behind ExitLab, the held-out test results for each venue, the faster-is-slower curve, and where the model departs from the 2000 paper.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="proof-page">
+<a class="skip" href="#proofTitle">Skip to the content</a>
+
+<header class="bar">
+  <div class="brand">
+    <h1><span class="logo-mark" aria-hidden="true"></span>ExitLab</h1>
+    <p>How it works, what the held-out tests showed, and what the model leaves out.</p>
+  </div>
+  <a class="bar-link" href="index.html">Back to the workbench</a>
+</header>
+
+<main class="proof" id="proof">
+  <h2 id="proofTitle">How it works and what it proved</h2>
+
+  <section class="idea" aria-labelledby="ideaTitle">
+    <h3 id="ideaTitle">The idea in one minute</h3>
+    <div class="idea-grid">
+      <p><span class="chip chip-calm">1</span> Every person in the room is a small disc that wants to walk to the door at a set speed. They push each other and the walls when they touch. This is the social-force model of Helbing, Farkas and Vicsek (2000).</p>
+      <p><span class="chip chip-strain">2</span> A door that fits one or two people at a time makes a queue. Under panic the people in front are squeezed by the people behind. The pressure on each person is what the colours show: calm below 600 N/m, strained from 600 to 1600, injury zone above 1600.</p>
+      <p><span class="chip chip-you">3</span> A round post placed in front of the door can take some of that pressure off. The 2000 paper reported this for a column placed asymmetrically in front of an exit. ExitLab lets you place up to two posts yourself, then asks a search to beat you.</p>
+      <p><span class="chip chip-evo">4</span> Faster is slower: when everyone tries harder, the room can empty later and with more injuries. The curve below is our own measurement of that.</p>
+    </div>
+  </section>
+
+  <div class="proof-grid">
+    <div class="proof-main">
+
+      <h3>Offline search (3 training seeds), tested on held-out seeds 211&ndash;220</h3>
+      <p class="hint">These are the &ldquo;verified&rdquo; layouts. The offline search used training seeds 1&ndash;3 and a check on 11&ndash;13. Seeds 211&ndash;220 were never used to tune anything. All runs are full evacuations at panic speed 2.0 m/s. Time gain: positive means faster than the empty room. Seeds = how many of 10 seeds beat the empty room.</p>
+      <div class="table-wrap"><table class="table dense" id="proofTable">
+        <caption class="sr-only">Held-out benchmark per venue and objective</caption>
+        <thead><tr><th scope="col">Venue</th><th scope="col">Objective</th><th scope="col">Layout</th><th scope="col" class="r">Time gain</th><th scope="col" class="r">Crush cut</th><th scope="col" class="r">Injured (empty)</th></tr></thead>
+        <tbody id="proofBody"></tbody>
+      </table></div>
+      <h3>Live browser search (1 training seed, about 14 s), same held-out seeds</h3>
+      <p class="hint" id="liveHint">This is what the Evolve live button finds: a shorter search on training seed 1, checked on seed 11, then tested on the same seeds 211&ndash;220. Safety and Balanced only. Expect noisier layouts than the offline ones above.</p>
+      <div class="table-wrap"><table class="table dense" id="liveTable">
+        <caption class="sr-only">Held-out benchmark of the live browser search per venue and objective</caption>
+        <thead><tr><th scope="col">Venue</th><th scope="col">Objective</th><th scope="col">Layout</th><th scope="col" class="r">Time gain</th><th scope="col" class="r">Crush cut</th><th scope="col" class="r">Injured (empty)</th></tr></thead>
+        <tbody id="liveBody"></tbody>
+      </table></div>
+      <ul class="claims">
+        <li><strong>What the offline data supports:</strong> barriers cut sustained injuries 31&ndash;60% and smoothed peak crush 20&ndash;39% on the Hall, Auditorium and Bend.</li>
+        <li><strong>Balanced mode</strong> also shortened evacuation on jammed layouts: Auditorium 6.7% (9/10 seeds), Bend 5.4% (8/10).</li>
+        <li><strong>Exit-time-only</strong> gains are small and depend on the venue. The Hall gets 2.7% (7/10), below our 5% bar.</li>
+        <li><strong>The live search is noisier than the offline one.</strong> On the same seeds it cut injuries 34&ndash;55% and smoothed crush 14&ndash;35% on the Hall, Auditorium and Bend, but on the Hall it made evacuation 3&ndash;9% slower, and on the Pinch Gate it returned layouts that were worse (6.6% slower, more injuries). Read a single live result through its verdict badge, not through these averages.</li>
+        <li><strong>Concourse Pinch Gate is a negative control.</strong> No objective gave a reliable gain there; the search can and does return the empty room.</li>
+      </ul>
+    </div>
+    <div class="proof-side">
+      <h3>Faster is slower</h3>
+      <figure class="chart">
+        <svg id="curve" viewBox="0 0 360 230" role="img" aria-labelledby="curveT curveD"><title id="curveT">Evacuation time against panic speed</title><desc id="curveD">Empty Standard Hall, 10 seeds. Time falls to a minimum near 2 m/s and rises at higher speeds, while sustained injuries keep rising until about 4 m/s.</desc></svg>
+        <figcaption class="hint">Phase 1 measurement, empty Standard Hall, 10 seeds, 1&ndash;5 m/s. The minimum near 2 m/s is the point of the curve; later engine changes may shift exact values.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <h3>Model limits and departures from Helbing, Farkas &amp; Vicsek (2000)</h3>
+  <ul class="limits">
+    <li>Social-force model with circular agents (radius 0.25&ndash;0.35 m), time step 0.002 s, a seeded noise force of 0.1 m/s&sup2;. All sizes are our choices.</li>
+    <li><strong>Unstuck nudge (not in the paper):</strong> a person who has barely moved for 2 s and is not being crushed gets a 5 m/s&sup2; push for 0.3 s. It frees a stable two-person arch at the door.</li>
+    <li><strong>Injured people keep moving.</strong> In the paper they become obstacles. Here injury is only counted: pressure over 1600 N/m held for 0.25 s.</li>
+    <li>No rising impatience as people wait. Walking direction comes from a shortest-path field with extra cost near obstacles.</li>
+    <li>Barrier search is exploratory: up to 2 round barriers, short budget, one random search seed. It can miss good layouts and it can return noise, which is why it may abstain.</li>
+    <li>Four invented venues, 180&ndash;200 people, one door each. Real venues, real crowds and real fire codes are outside this model. Nothing here is certified life-safety engineering.</li>
+  </ul>
+</main>
+
+<script src="ui/proof.js"></script>
+<script src="ui/proofpage.js"></script>
+</body>
+</html>

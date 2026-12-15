@@ -9,7 +9,7 @@ const PORT = Number(process.env.PORT) || 8080;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2' };
 // Same policy as the <meta> tag in index.html, so a static host without this server is covered too.
 const CSP = "default-src 'self'; worker-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
-const ALLOWED = /^\/(index\.html|style\.css|ui\/[\w.-]+\.js|ui\/fonts\/[\w.-]+\.woff2|sim\/(engine|presets|optimizer)\.js)$/;
+const ALLOWED = /^\/(index\.html|proof\.html|style\.css|ui\/[\w.-]+\.js|ui\/fonts\/[\w.-]+\.woff2|sim\/(engine|presets|optimizer)\.js)$/;
 
 function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');

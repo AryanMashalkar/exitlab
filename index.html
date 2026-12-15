@@ -14,16 +14,16 @@
 
 <header class="bar">
   <div class="brand">
-    <h1>ExitLab</h1>
+    <h1><span class="logo-mark" aria-hidden="true"></span>ExitLab</h1>
     <p>Event-layout workbench for movable barriers. A research model of crowd panic, not fire-code or structural engineering.</p>
   </div>
-  <button type="button" id="proofToggle" class="btn btn-quiet" aria-expanded="false" aria-controls="proof">Held-out lab proof &amp; model limits</button>
+  <a class="bar-link" href="proof.html" target="_blank" rel="noopener">How it works &amp; held-out proof<span class="sr-only"> (opens in a new tab)</span></a>
 </header>
 
 <main class="grid">
 
   <section class="rail setup" aria-labelledby="setupTitle">
-    <h2 id="setupTitle" class="rail-title">Setup</h2>
+    <h2 id="setupTitle" class="rail-title"><span class="chip chip-you">You</span> Set up</h2>
 
     <fieldset class="field">
       <legend>Venue</legend>
@@ -109,11 +109,11 @@
   </section>
 
   <section class="rail evolve-rail" aria-labelledby="evTitle">
-    <h2 id="evTitle" class="rail-title">Beat my layout</h2>
+    <h2 id="evTitle" class="rail-title"><span class="chip chip-evo">Search</span> Beat my layout</h2>
     <p class="hint tight">Evolve live searches in your browser (about 15 s, 1 training seed). Load verified layout uses the longer offline search (3 seeds), tested on 10 unseen seeds.</p>
     <div class="btn-row">
-      <button type="button" class="btn btn-primary" id="evolveBtn">Evolve live</button>
-      <button type="button" class="btn" id="loadVerified">Load verified layout</button>
+      <button type="button" class="btn btn-evo" id="evolveBtn">Evolve live</button>
+      <button type="button" class="btn btn-evo-line" id="loadVerified">Load verified layout</button>
       <button type="button" class="btn" id="stopBtn" hidden>Stop &amp; use best</button>
     </div>
     <div id="evolveBox" class="evolve" hidden>
@@ -138,55 +138,10 @@
         <thead><tr><th scope="col">Layout</th><th scope="col" class="r">Time (s)</th><th scope="col" class="r">Crush (N/m)</th><th scope="col" class="r">Injured</th></tr></thead>
         <tbody id="resBody"></tbody>
       </table>
-      <p class="hint" id="resNote">Time is the evacuation time; crush is the largest smoothed pressure; injured counts people above 1600 N/m for 0.25 s. One seed is one crowd. <button type="button" class="linklike" id="openProof">Open the 10-seed proof</button> (also &ldquo;Held-out lab proof &amp; model limits&rdquo;, top right).</p>
+      <p class="hint" id="resNote">Time is the evacuation time; crush is the largest smoothed pressure; injured counts people above 1600 N/m for 0.25 s. One seed is one crowd. <a class="linklike" id="openProof" href="proof.html" target="_blank" rel="noopener">Open the 10-seed proof<span class="sr-only"> (opens in a new tab)</span></a> (also &ldquo;How it works &amp; held-out proof&rdquo;, top right).</p>
     </div>
   </section>
 </main>
-
-<section id="proof" class="proof" hidden aria-labelledby="proofTitle">
-  <h2 id="proofTitle">Held-out lab proof &amp; model limits</h2>
-  <div class="proof-grid">
-    <div class="proof-main">
-      <h3>Offline search (3 training seeds), tested on held-out seeds 211&ndash;220</h3>
-      <p class="hint">These are the &ldquo;verified&rdquo; layouts. The offline search used training seeds 1&ndash;3 and a check on 11&ndash;13. Seeds 211&ndash;220 were never used to tune anything. All runs are full evacuations at panic speed 2.0 m/s. Time gain: positive means faster than the empty room. Seeds = how many of 10 seeds beat the empty room.</p>
-      <div class="table-wrap"><table class="table dense" id="proofTable">
-        <caption class="sr-only">Held-out benchmark per venue and objective</caption>
-        <thead><tr><th scope="col">Venue</th><th scope="col">Objective</th><th scope="col">Layout</th><th scope="col" class="r">Time gain</th><th scope="col" class="r">Crush cut</th><th scope="col" class="r">Injured (empty)</th></tr></thead>
-        <tbody id="proofBody"></tbody>
-      </table></div>
-      <h3>Live browser search (1 training seed, about 14 s), same held-out seeds</h3>
-      <p class="hint" id="liveHint">This is what the Evolve live button finds: a shorter search on training seed 1, checked on seed 11, then tested on the same seeds 211&ndash;220. Safety and Balanced only. Expect noisier layouts than the offline ones above.</p>
-      <div class="table-wrap"><table class="table dense" id="liveTable">
-        <caption class="sr-only">Held-out benchmark of the live browser search per venue and objective</caption>
-        <thead><tr><th scope="col">Venue</th><th scope="col">Objective</th><th scope="col">Layout</th><th scope="col" class="r">Time gain</th><th scope="col" class="r">Crush cut</th><th scope="col" class="r">Injured (empty)</th></tr></thead>
-        <tbody id="liveBody"></tbody>
-      </table></div>
-      <ul class="claims">
-        <li><strong>What the offline data supports:</strong> barriers cut sustained injuries 31&ndash;60% and smoothed peak crush 20&ndash;39% on the Hall, Auditorium and Bend.</li>
-        <li><strong>Balanced mode</strong> also shortened evacuation on jammed layouts: Auditorium 6.7% (9/10 seeds), Bend 5.4% (8/10).</li>
-        <li><strong>Exit-time-only</strong> gains are small and depend on the venue. The Hall gets 2.7% (7/10), below our 5% bar.</li>
-        <li><strong>The live search is noisier than the offline one.</strong> On the same seeds it cut injuries 34&ndash;55% and smoothed crush 14&ndash;35% on the Hall, Auditorium and Bend, but on the Hall it made evacuation 3&ndash;9% slower, and on the Pinch Gate it returned layouts that were worse (6.6% slower, more injuries). Read a single live result through its verdict badge, not through these averages.</li>
-        <li><strong>Concourse Pinch Gate is a negative control.</strong> No objective gave a reliable gain there; the search can and does return the empty room.</li>
-      </ul>
-    </div>
-    <div class="proof-side">
-      <h3>Faster is slower</h3>
-      <figure class="chart">
-        <svg id="curve" viewBox="0 0 360 230" role="img" aria-labelledby="curveT curveD"><title id="curveT">Evacuation time against panic speed</title><desc id="curveD">Empty Standard Hall, 10 seeds. Time falls to a minimum near 2 m/s and rises at higher speeds, while sustained injuries keep rising until about 4 m/s.</desc></svg>
-        <figcaption class="hint">Phase 1 measurement, empty Standard Hall, 10 seeds, 1&ndash;5 m/s. The minimum near 2 m/s is the point of the curve; later engine changes may shift exact values.</figcaption>
-      </figure>
-    </div>
-  </div>
-  <h3>Model limits and departures from Helbing, Farkas &amp; Vicsek (2000)</h3>
-  <ul class="limits">
-    <li>Social-force model with circular agents (radius 0.25&ndash;0.35 m), time step 0.002 s, a seeded noise force of 0.1 m/s&sup2;. All sizes are our choices.</li>
-    <li><strong>Unstuck nudge (not in the paper):</strong> a person who has barely moved for 2 s and is not being crushed gets a 5 m/s&sup2; push for 0.3 s. It frees a stable two-person arch at the door.</li>
-    <li><strong>Injured people keep moving.</strong> In the paper they become obstacles. Here injury is only counted: pressure over 1600 N/m held for 0.25 s.</li>
-    <li>No rising impatience as people wait. Walking direction comes from a shortest-path field with extra cost near obstacles.</li>
-    <li>Barrier search is exploratory: up to 2 round barriers, short budget, one random search seed. It can miss good layouts and it can return noise, which is why it may abstain.</li>
-    <li>Four invented venues, 180&ndash;200 people, one door each. Real venues, real crowds and real fire codes are outside this model. Nothing here is certified life-safety engineering.</li>
-  </ul>
-</section>
 
 <script src="sim/engine.js"></script>
 <script src="sim/presets.js"></script>

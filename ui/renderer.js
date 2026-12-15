@@ -1,8 +1,13 @@
 // Canvas renderer: drafting-sheet room, barriers, agents coloured by contact pressure, crush heatmap.
 // Pure drawing. It owns no simulation state; app.js hands it a "view" each frame.
 (function (global) {
-  const INK = '#1b2733', SLATE = '#5b6b78', RULE = '#d5dbdf', RULE_MAJOR = '#b9c2c8', PAPER = '#edf0f2', FLOOR = '#f8fafb';
-  const ACCENT = '#1f4e79', CRIMSON = '#b3261e';
+  const INK = '#16213a', SLATE = '#59648a', RULE = 'rgba(40,52,110,0.11)', RULE_MAJOR = 'rgba(40,52,110,0.24)', PAPER = '#e8ebf8';
+  const CRIMSON = '#b3261e', EXIT_GREEN = '#138a52';
+  // Whose barrier it is: the person's own (cobalt) or the search's (violet). Crush colours below stay reserved for pressure.
+  const OWNER = { yours: '#2456d6', evolved: '#6a3fd0' };
+  const OWNER_SOFT = { yours: 'rgba(36,86,214,0.14)', evolved: 'rgba(106,63,208,0.14)' };
+  // Each venue gets its own pale floor so the four rooms read as different places.
+  const FLOORS = { auditorium: '#f6eaf5', hall: '#e6f1fb', bend: '#f1f3df', pinch: '#eceef4' };
   // Crush scale. Pressure is N/m of body circumference; 1600 is the model's injury threshold.
   const STOPS = [[0, [47, 127, 134]], [600, [47, 127, 134]], [700, [214, 150, 24]], [1600, [214, 150, 24]], [1700, [179, 38, 30]]];
   const mix = (a, b, t) => Math.round(a + (b - a) * t);
@@ -62,7 +67,7 @@
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; hatch = null; }
       fit.dpr = dpr; fit.w = w; fit.h = h;
       // World box: the room plus a margin on every side and a corridor outside the door.
-      const wx0 = -0.9, wx1 = cfg.width + 2.1, wy0 = -0.6, wy1 = cfg.height + 0.6;
+      const wx0 = -0.4, wx1 = cfg.width + 3.0, wy0 = -0.6, wy1 = cfg.height + 0.6;
       fit.scale = Math.min(w / (wx1 - wx0), h / (wy1 - wy0));
       fit.ox = (w - fit.scale * (wx1 - wx0)) / 2 - wx0 * fit.scale;
       fit.oy = (h - fit.scale * (wy1 - wy0)) / 2 - wy0 * fit.scale;
@@ -79,7 +84,7 @@
       if (hatch) return hatch;
       const t = document.createElement('canvas'); t.width = t.height = 10;
       const c = t.getContext('2d');
-      c.strokeStyle = 'rgba(31,78,121,0.16)'; c.lineWidth = 1;
+      c.strokeStyle = 'rgba(36,86,214,0.2)'; c.lineWidth = 1;
       c.beginPath(); c.moveTo(0, 10); c.lineTo(10, 0); c.stroke();
       return (hatch = ctx.createPattern(t, 'repeat'));
     }
@@ -92,14 +97,15 @@
     }
 
     function draw(view) {
-      const { preset, circles, sim, heat, showHeat, ghosts = [], selected = -1, illegal = null, arrows = [], editable } = view;
+      const { preset, circles, sim, heat, showHeat, ghosts = [], selected = -1, illegal = null, arrows = [], editable, kind = 'yours' } = view;
+      const own = OWNER[kind] || OWNER.yours;
       const cfg = preset.cfg, u = fit.dpr || 1;
       resize(cfg);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = PAPER; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Floor and survey grid.
-      ctx.fillStyle = FLOOR; ctx.fillRect(X(0), Y(0), S(cfg.width), S(cfg.height));
+      ctx.fillStyle = FLOORS[preset.id] || FLOORS.pinch; ctx.fillRect(X(0), Y(0), S(cfg.width), S(cfg.height));
       ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(0), S(cfg.width), S(cfg.height)); ctx.clip();
       ctx.lineWidth = 1;
       for (let m = 1; m < cfg.width; m++) { ctx.strokeStyle = m % 5 ? RULE : RULE_MAJOR; ctx.beginPath(); ctx.moveTo(X(m), Y(0)); ctx.lineTo(X(m), Y(cfg.height)); ctx.stroke(); }
@@ -108,7 +114,7 @@
       // Barrier zone and door exclusion.
       for (const b of preset.bounds) {
         ctx.fillStyle = hatchPattern(); ctx.fillRect(X(b.x0), Y(b.y0), S(b.x1 - b.x0), S(b.y1 - b.y0));
-        ctx.setLineDash([S(0.25), S(0.15)]); ctx.strokeStyle = 'rgba(31,78,121,0.55)'; ctx.lineWidth = u;
+        ctx.setLineDash([S(0.25), S(0.15)]); ctx.strokeStyle = 'rgba(36,86,214,0.6)'; ctx.lineWidth = u;
         ctx.strokeRect(X(b.x0), Y(b.y0), S(b.x1 - b.x0), S(b.y1 - b.y0)); ctx.setLineDash([]);
       }
       const lo = cfg.exit.y - cfg.exit.width / 2, hi = cfg.exit.y + cfg.exit.width / 2, R = 0.7;
@@ -127,7 +133,7 @@
       }
 
       // Flow cues.
-      ctx.strokeStyle = 'rgba(91,107,120,0.42)'; ctx.lineWidth = u;
+      ctx.strokeStyle = 'rgba(70,82,140,0.38)'; ctx.lineWidth = u;
       for (const [x, y, dx, dy] of arrows) {
         const x0 = X(x - dx * 0.2), y0 = Y(y - dy * 0.2), x1 = X(x + dx * 0.2), y1 = Y(y + dy * 0.2), a = Math.atan2(dy, dx), k = S(0.09);
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
@@ -137,12 +143,12 @@
       ctx.restore();
 
       // Candidate ghosts from a running search, then real barriers.
-      for (const g of ghosts) ring(g, true, g.best ? ACCENT : SLATE, g.best ? 'rgba(31,78,121,0.12)' : null);
+      for (const g of ghosts) ring(g, true, g.best ? OWNER.evolved : SLATE, g.best ? OWNER_SOFT.evolved : null);
       circles.forEach((c, i) => {
         ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), S(c.r), 0, Math.PI * 2);
-        ctx.fillStyle = INK; ctx.fill();
-        ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5 * u; ctx.stroke();
-        if (i === selected && editable) ring({ x: c.x, y: c.y, r: c.r + 0.16 }, true, ACCENT, null);
+        ctx.fillStyle = own; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * u; ctx.stroke();
+        if (i === selected && editable) ring({ x: c.x, y: c.y, r: c.r + 0.16 }, true, own, OWNER_SOFT[kind] || OWNER_SOFT.yours);
       });
       if (illegal) ring(illegal, true, CRIMSON, 'rgba(179,38,30,0.12)');
 
@@ -152,7 +158,7 @@
           if (sim.out[i]) continue;
           ctx.beginPath(); ctx.arc(X(sim.x[i]), Y(sim.y[i]), S(sim.r[i]), 0, Math.PI * 2);
           ctx.fillStyle = crushColor(sim.pressure[i]); ctx.fill();
-          ctx.strokeStyle = 'rgba(27,39,51,0.45)'; ctx.lineWidth = 0.75 * u; ctx.stroke();
+          ctx.strokeStyle = 'rgba(22,33,58,0.5)'; ctx.lineWidth = 0.75 * u; ctx.stroke();
         }
       }
 
@@ -160,10 +166,15 @@
       ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2 * u, S(0.12));
       for (const [x1, y1, x2, y2] of roomWalls(cfg)) { ctx.beginPath(); ctx.moveTo(X(x1), Y(y1)); ctx.lineTo(X(x2), Y(y2)); ctx.stroke(); }
       ctx.lineCap = 'butt';
-      ctx.fillStyle = INK; ctx.font = `600 ${Math.round(11 * u)}px "IBM Plex Sans", sans-serif`; ctx.textBaseline = 'middle';
-      ctx.fillText('EXIT', X(cfg.width + 0.25), Y(cfg.exit.y - 0.0));
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.5 * u; ctx.beginPath();
+      // The door: a green gap in the wall and an exit sign, like the sign over a real exit.
+      ctx.strokeStyle = EXIT_GREEN; ctx.lineWidth = Math.max(3 * u, S(0.16));
+      ctx.beginPath(); ctx.moveTo(X(cfg.width), Y(lo)); ctx.lineTo(X(cfg.width), Y(hi)); ctx.stroke();
+      ctx.lineWidth = 1.5 * u; ctx.beginPath();
       ctx.moveTo(X(cfg.width - 0.55), Y(cfg.exit.y)); ctx.lineTo(X(cfg.width + 0.15), Y(cfg.exit.y)); ctx.stroke();
+      ctx.font = `400 ${Math.round(12 * u)}px "Lilita One", "IBM Plex Sans", sans-serif`; ctx.textBaseline = 'middle';
+      const sw = ctx.measureText('EXIT').width + 10 * u, sh = 18 * u, sx = X(cfg.width + 0.3), sy = Y(cfg.exit.y) - sh / 2;
+      ctx.fillStyle = EXIT_GREEN; ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 4 * u); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.fillText('EXIT', sx + 5 * u, sy + sh / 2 + 0.5 * u);
 
       // Scale bar and axis labels in the margin.
       ctx.font = `500 ${Math.round(10 * u)}px "IBM Plex Mono", monospace`; ctx.fillStyle = SLATE; ctx.textBaseline = 'top';

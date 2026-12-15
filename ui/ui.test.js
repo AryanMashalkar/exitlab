@@ -94,7 +94,7 @@ test('heat accumulates agent-seconds above 1600 N/m, independent of how time is 
 // ---- server
 const serve = require('../serve.js');
 test('server allow-list serves the app and nothing else', () => {
-  for (const ok of ['/index.html', '/style.css', '/ui/app.js', '/ui/worker.js', '/ui/fonts/ibm-plex-sans-latin.woff2', '/sim/engine.js', '/sim/presets.js', '/sim/optimizer.js']) assert.ok(serve.ALLOWED.test(ok), ok);
+  for (const ok of ['/index.html', '/proof.html', '/ui/proofpage.js', '/ui/fonts/lilita-one-latin.woff2', '/style.css', '/ui/app.js', '/ui/worker.js', '/ui/fonts/ibm-plex-sans-latin.woff2', '/sim/engine.js', '/sim/presets.js', '/sim/optimizer.js']) assert.ok(serve.ALLOWED.test(ok), ok);
   for (const no of ['/serve.js', '/HANDOFF.md', '/SPEC.md', '/.git/config', '/sim/engine.test.js', '/sim/benchmark.js', '/sim/precomputed.json', '/ui/ui.test.js/..', '/ui/../serve.js', '/node_modules/x.js', '/ui/%2e%2e/serve.js']) assert.ok(!serve.ALLOWED.test(no), no);
 });
 
@@ -118,8 +118,8 @@ test('server sends the strict CSP and refuses what is not allowed', async () => 
 });
 
 // ---- shipped files obey the rules in the brief
-test('index.html: strict meta CSP matching the server, no inline script or style, no external URL', () => {
-  const html = read('index.html');
+for (const page of ['index.html', 'proof.html']) test(`${page}: strict meta CSP matching the server, no inline script or style, no external URL`, () => {
+  const html = read(page);
   const meta = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   for (const part of ["default-src 'self'", "worker-src 'self'", "img-src 'self' data:", "style-src 'self'", "script-src 'self'"]) assert.ok(meta.includes(part), part);
   assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), 'inline <script>');
@@ -131,7 +131,7 @@ test('index.html: strict meta CSP matching the server, no inline script or style
 });
 
 test('ui scripts: no innerHTML/outerHTML/insertAdjacentHTML/eval/document.write, no network calls', () => {
-  for (const f of ['app.js', 'renderer.js', 'pool.js', 'worker.js']) {
+  for (const f of ['app.js', 'renderer.js', 'pool.js', 'worker.js', 'proofpage.js']) {
     const src = read(`ui/${f}`);
     assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/.test(src), f);
     assert.ok(!/fetch\(|XMLHttpRequest|WebSocket|sendBeacon/.test(src), f);
@@ -189,8 +189,7 @@ test('static hosting: the worker and its imports use relative paths, so a sub-pa
   assert.ok(!/new Worker\(\s*['"`]\//.test(read('ui/pool.js')), 'absolute worker URL');
   assert.match(read('ui/pool.js'), /url = 'ui\/worker\.js'/);
   assert.match(read('ui/worker.js'), /importScripts\('\.\.\/sim\/engine\.js', '\.\.\/sim\/presets\.js'\)|importScripts\('\.\.\/sim\/engine\.js','\.\.\/sim\/presets\.js'\)/);
-  const html = read('index.html');
-  assert.ok(!/(src|href)="\//.test(html), 'root-absolute asset URL in index.html');
+  for (const page of ['index.html', 'proof.html']) assert.ok(!/(src|href)="\//.test(read(page)), `root-absolute asset URL in ${page}`);
   assert.ok(!/url\(["']?\//.test(read('style.css')), 'root-absolute url() in style.css');
 });
 
@@ -202,4 +201,23 @@ test('index.html: Results sit in the right rail next to Evolve; button and canva
   assert.match(read('ui/app.js'), /Verified \$\{MODE_NAME\[state\.mode\]\} layout \(10-seed offline\)/);
   assert.ok(!/drawer below/.test(html), 'stale "drawer below" pointer');
   assert.match(html, /data-rate="2" aria-pressed="true"/);
+});
+
+test('proof lives on its own page: linked from the workbench, no drawer left in index.html', () => {
+  const html = read('index.html'), proof = read('proof.html');
+  assert.ok(!/id="proof"|id="proofToggle"|id="proofBody"|id="curve"/.test(html), 'proof drawer markup still in index.html');
+  assert.ok(!/proofToggle|fillProofTable|drawCurve/.test(read('ui/app.js')), 'drawer code still in app.js');
+  assert.equal((html.match(/href="proof\.html"/g) || []).length, 2, 'header link and results link');
+  for (const id of ['proofBody', 'liveBody', 'curve', 'proofTitle']) assert.ok(proof.includes(`id="${id}"`), id);
+  assert.match(proof, /href="index\.html"/);
+  assert.match(proof, /<script src="ui\/proofpage\.js"><\/script>/);
+});
+
+test('chrome colours: you = cobalt, search = violet, and pressure colours are not reused for buttons', () => {
+  const css = read('style.css');
+  assert.match(css, /--you: #2456d6/); assert.match(css, /--evo: #6a3fd0/);
+  for (const sel of ['.btn-primary', '.btn-evo', '.btn-evo-line']) assert.ok(css.includes(sel), sel);
+  assert.ok(!/\.btn[^{]*\{[^}]*(var\(--crush\)|var\(--strain\)|var\(--calm\))/.test(css), 'pressure colour on a button');
+  const html = read('index.html');
+  assert.match(html, /id="evolveBtn"[^>]*>|class="btn btn-evo" id="evolveBtn"/);
 });

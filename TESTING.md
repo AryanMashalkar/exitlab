@@ -50,10 +50,10 @@ Every row is something that actually happened: a run or a check that found a pro
 
 ## Outside Human Testers
 
-Planned: 2-3 people, 3 minutes each, on their own laptop or phone, with no help. Ask them to place 1-2 barriers in front of the door to reduce injuries, run it, then click Evolve live to see whether the optimizer beats them, and to say anything that confused them, felt slow or looked broken. Nothing in this table has happened yet; a row is added only after a real session.
+Planned: 2-3 people, 3 minutes each, on their own laptop or phone, with no help. Ask them to place 1-2 barriers in front of the door to reduce injuries, run it, then click Evolve live to see whether the optimizer beats them, and to say anything that confused them, felt slow or looked broken. A row is added only after a real session. Wording is the tester's where it is quoted; where the builder relayed it, the row says so.
 
 | Tester | Device and browser | Date | What they did | What confused, felt slow or looked broken (their words) | Change we made | Status |
 |---|---|---|---|---|---|---|
-|  |  |  |  |  |  |  |
+| A friend of the builder (name withheld) | Not recorded | 15 Dec 2026 | Played the live workbench | Relayed and paraphrased by the builder, not a verbatim quote: the gameplay is attractive but the look is bland, it needs more colour. | Added colour: indigo header with a cobalt / violet / green stripe, cobalt for the person's barriers and violet for the search's, a different pale floor and colour for each venue, a green exit sign, raised buttons. Pressure colours stay reserved for crush. Moved the theory, held-out tables and model limits to a second page (`proof.html`), with a short plain-language intro. | Done; re-checked in headless Chrome: 0 errors, 0 CSP violations, 0 contrast failures, 53 tests pass |
 |  |  |  |  |  |  |  |
 |  |  |  |  |  |  |  |
