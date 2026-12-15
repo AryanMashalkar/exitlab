@@ -1,0 +1,26 @@
+workers 14, node v26.15.0, dt 0.002
+== Pillar search, tuning seeds 41-60 ==
+empty room: time 130.5 s, smoothed 9709, unstable 0
+r=0.3 dist=1 off=0.4: time 207.4 s, smoothed 9636 N/m, unstable 9
+r=0.3 dist=1 off=0.8: time 117.7 s, smoothed 9294 N/m, unstable 0
+r=0.3 dist=1 off=1.2: time 116.1 s, smoothed 9309 N/m, unstable 0
+r=0.3 dist=1.5 off=0.4: time 128.1 s, smoothed 8009 N/m, unstable 0
+r=0.3 dist=1.5 off=0.8: time 128.7 s, smoothed 8698 N/m, unstable 0
+r=0.3 dist=1.5 off=1.2: time 125.4 s, smoothed 9396 N/m, unstable 0
+r=0.3 dist=2 off=0.4: time 139.8 s, smoothed 7831 N/m, unstable 1
+r=0.3 dist=2 off=0.8: time 131.4 s, smoothed 8224 N/m, unstable 0
+r=0.3 dist=2 off=1.2: time 137.7 s, smoothed 8566 N/m, unstable 1
+r=0.3 dist=2.5 off=0.4: time 132.0 s, smoothed 8057 N/m, unstable 0
+r=0.3 dist=2.5 off=0.8: time 141.0 s, smoothed 8536 N/m, unstable 1
+r=0.3 dist=2.5 off=1.2: time 130.0 s, smoothed 8683 N/m, unstable 0
+r=0.5 dist=1.5 off=0.4: time 149.3 s, smoothed 7704 N/m, unstable 1
+r=0.5 dist=1.5 off=0.8: time 127.6 s, smoothed 8525 N/m, unstable 0
+r=0.5 dist=1.5 off=1.2: time 135.4 s, smoothed 8866 N/m, unstable 1
+r=0.5 dist=2 off=0.4: time 132.1 s, smoothed 7609 N/m, unstable 0
+r=0.5 dist=2 off=0.8: time 132.3 s, smoothed 7833 N/m, unstable 0
+r=0.5 dist=2 off=1.2: time 129.4 s, smoothed 8504 N/m, unstable 0
+r=0.5 dist=2.5 off=0.4: time 138.1 s, smoothed 7555 N/m, unstable 1
+r=0.5 dist=2.5 off=0.8: time 131.9 s, smoothed 7900 N/m, unstable 0
+r=0.5 dist=2.5 off=1.2: time 149.2 s, smoothed 8314 N/m, unstable 2
+locked: r=0.3 dist=1 off=1.2 -> sim/locked.json
+total 828 s
