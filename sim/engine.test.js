@@ -104,3 +104,22 @@ test('the step size can be halved', () => {
   steps(sim, 1000);
   assert.ok(Math.abs(sim.time - 1) < 1e-9);
 });
+
+// Seed 66 and 69 left pairs like this inside forever: the drive toward the door is balanced by the
+// door posts and by the two agents repelling each other. The flow field there points at the door.
+const arch = () => S.createSim({
+  width: 15, height: 15, exit: { y: 7.5, width: 1 }, speed: 3, seed: 1,
+  agents: [{ x: 14.53, y: 7.1, vx: 0, vy: 0, r: 0.34 }, { x: 14.52, y: 7.91, vx: 0, vy: 0, r: 0.34 }],
+});
+
+test('flow vectors beside the door posts point into the door', () => {
+  const sim = arch();
+  const [, below] = sim.direction(14.53, 7.1), [, above] = sim.direction(14.52, 7.91);
+  assert.ok(below > 0 && above < 0);
+});
+
+test('two agents arched at the door mouth do not stay there for ever', () => {
+  const sim = arch();
+  for (let i = 0; i < 40000 && sim.escaped < 2; i++) sim.step(); // 80 s
+  assert.strictEqual(sim.escaped, 2, `escaped ${sim.escaped} at t=${sim.time.toFixed(0)}`);
+});

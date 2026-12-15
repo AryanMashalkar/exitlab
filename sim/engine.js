@@ -9,6 +9,9 @@
     hold: 0.25, smooth: 0.25, // s: injury must last this long; time constant of the smoothed pressure
     cutoff: 0.5, // m of surface gap beyond which social force (< 4 N) is ignored
     noise: 0.1, // fluctuation, m/s^2 (standard deviation); breaks exact symmetric deadlocks
+    // Deadlock breaker (not in the paper): an agent that is almost still, and not being crushed, for stillTime
+    // gets a push in a random direction for kickTime. Frees the two-agent arch at the door mouth.
+    stillSpeed: 0.05, stillPressure: 100, stillTime: 2, kick: 5, kickTime: 0.3,
   };
   const CELL = 0.1; // flow field resolution, m
 
@@ -132,6 +135,7 @@
     const ax = new Float64Array(n), ay = new Float64Array(n), pressure = new Float64Array(n);
     const out = new Uint8Array(n), injured = new Uint8Array(n), injuredRaw = new Uint8Array(n), escapedWall = new Uint8Array(n);
     const smooth = new Float64Array(n), held = new Float64Array(n);
+    const still = new Float64Array(n), kickLeft = new Float64Array(n), kickX = new Float64Array(n), kickY = new Float64Array(n);
     const size = 2 * P.rMax + P.cutoff;
     const gx = Math.ceil((cfg.width + 2) / size) + 2, gy = Math.ceil(cfg.height / size) + 2;
     const head = new Int32Array(gx * gy), next = new Int32Array(n);
@@ -164,6 +168,7 @@
           const m = noise * Math.sqrt(-2 * Math.log(1 - random())), t = 2 * Math.PI * random();
           ax[i] += m * Math.cos(t); ay[i] += m * Math.sin(t);
         }
+        if (kickLeft[i] > 0) { ax[i] += P.kick * kickX[i]; ay[i] += P.kick * kickY[i]; kickLeft[i] -= dt; }
         const c = cellY(y[i]) * gx + cellX(x[i]);
         next[i] = head[c]; head[c] = i;
       }
@@ -199,6 +204,12 @@
         smooth[i] += (pressure[i] - smooth[i]) * dt / P.smooth;
         if (smooth[i] > sim.smoothPeak) sim.smoothPeak = smooth[i];
         if (pressure[i] > P.injury) { injuredRaw[i] = 1; if ((held[i] += dt) >= P.hold) injured[i] = 1; } else held[i] = 0;
+        if (Math.hypot(vx[i], vy[i]) < P.stillSpeed && pressure[i] < P.stillPressure) {
+          if ((still[i] += dt) >= P.stillTime) {
+            const t = 2 * Math.PI * random();
+            still[i] = 0; kickLeft[i] = P.kickTime; kickX[i] = Math.cos(t); kickY[i] = Math.sin(t);
+          }
+        } else still[i] = 0;
         vx[i] += ax[i] * dt; vy[i] += ay[i] * dt;
         const ox = x[i];
         x[i] += vx[i] * dt; y[i] += vy[i] * dt;
