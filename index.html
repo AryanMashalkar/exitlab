@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; worker-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'">
+<title>ExitLab: barrier layouts for crowd evacuation</title>
+<meta name="description" content="Place movable barriers in a venue, replay a crowd-panic evacuation, and compare crush pressure, injuries and exit time against the empty room.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#stage">Skip to the simulation</a>
+
+<header class="bar">
+  <div class="brand">
+    <h1>ExitLab</h1>
+    <p>Event-layout workbench for movable barriers. A research model of crowd panic, not fire-code or structural engineering.</p>
+  </div>
+  <button type="button" id="proofToggle" class="btn btn-quiet" aria-expanded="false" aria-controls="proof">Held-out lab proof &amp; model limits</button>
+</header>
+
+<main class="grid">
+
+  <section class="rail setup" aria-labelledby="setupTitle">
+    <h2 id="setupTitle" class="rail-title">Setup</h2>
+
+    <fieldset class="field">
+      <legend>Venue</legend>
+      <div id="venues" class="choices compact"></div>
+      <p class="hint" id="venueNote"></p>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Objective</legend>
+      <div id="objectives" class="segradio">
+        <label class="seg-opt"><input type="radio" name="mode" value="safety"><span>Cut crush</span></label>
+        <label class="seg-opt"><input type="radio" name="mode" value="balanced" checked><span>Balanced</span></label>
+        <label class="seg-opt"><input type="radio" name="mode" value="speed"><span>Exit time</span></label>
+      </div>
+      <p class="hint" id="modeNote"></p>
+    </fieldset>
+
+    <div class="field" id="barrierBox">
+      <div class="field-head"><span id="barrierTitle">Your barriers</span><span class="num" id="barrierCount">0 / 2</span></div>
+      <ul id="barrierList" class="barrier-list" aria-labelledby="barrierTitle"></ul>
+      <div class="btn-row">
+        <button type="button" class="btn" id="addBarrier">Add</button>
+        <button type="button" class="btn" id="removeBarrier" disabled>Remove</button>
+        <button type="button" class="btn btn-quiet" id="loadRecorded">Recorded</button>
+        <button type="button" class="btn btn-quiet" id="clearBarriers">Clear</button>
+      </div>
+      <div class="field-head tight"><label for="radius">Selected radius</label><output id="radiusOut" class="num" for="radius">0.40 m</output></div>
+      <input type="range" id="radius" min="0.3" max="0.6" step="0.05" value="0.4" disabled>
+      <p class="hint">Click the plan to place, drag to move. Keys: arrows nudge (Shift 0.5 m), [ ] switch, Delete removes. Stay in the hatched zone, 0.7 m clear of the door.</p>
+    </div>
+
+    <div class="field">
+      <div class="field-head"><label for="speed">Panic speed</label><output id="speedOut" class="num" for="speed">2.0 m/s</output></div>
+      <input type="range" id="speed" min="1.5" max="3.5" step="0.1" value="2.0">
+      <p class="hint">Faster is slower at the door. Proof is at 2.0 m/s.</p>
+    </div>
+
+    <div class="field seedrow">
+      <label for="seed">Seed</label>
+      <div class="stepper">
+        <button type="button" class="btn btn-icon" id="seedDown" aria-label="Previous seed">&minus;</button>
+        <input type="number" id="seed" class="num" min="1" max="9999" step="1" value="211" inputmode="numeric">
+        <button type="button" class="btn btn-icon" id="seedUp" aria-label="Next seed">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="center" aria-label="Simulation">
+    <div class="transport" role="toolbar" aria-label="Playback">
+      <button type="button" class="btn btn-primary" id="playBtn">Pause</button>
+      <button type="button" class="btn" id="resetBtn">Reset</button>
+      <div class="seg" role="group" aria-label="Playback speed">
+        <button type="button" class="btn seg-btn" data-rate="1" aria-pressed="true">1&times;</button>
+        <button type="button" class="btn seg-btn" data-rate="2" aria-pressed="false">2&times;</button>
+        <button type="button" class="btn seg-btn" data-rate="4" aria-pressed="false">4&times;</button>
+      </div>
+      <label class="check"><input type="checkbox" id="heatToggle"><span>Crush heatmap</span></label>
+      <label class="check"><input type="checkbox" id="compareToggle"><span>Side by side</span></label>
+      <label class="select" id="leftPick"><span>Left</span>
+        <select id="compareLeft"><option value="empty">Empty room</option><option value="yours">My layout</option></select>
+      </label>
+    </div>
+
+    <div id="stage" class="stage" data-preset="auditorium" data-compare="false" tabindex="-1">
+      <figure class="view" id="viewA">
+        <figcaption><span class="view-name" id="nameA">My layout</span><span class="view-live num" id="liveA"></span></figcaption>
+        <canvas id="canvasA" tabindex="0" role="img" aria-describedby="status"></canvas>
+      </figure>
+      <figure class="view" id="viewB" hidden>
+        <figcaption><span class="view-name" id="nameB">Evolved layout</span><span class="view-live num" id="liveB"></span></figcaption>
+        <canvas id="canvasB" role="img" aria-describedby="status"></canvas>
+      </figure>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <div class="legend" aria-label="Crush pressure scale">
+      <span class="legend-title">Contact pressure on each person</span>
+      <span class="key"><i class="swatch calm"></i><span class="num">&lt; 600</span> N/m calm</span>
+      <span class="key"><i class="swatch warn"></i><span class="num">600&ndash;1600</span> N/m strained</span>
+      <span class="key"><i class="swatch crush"></i><span class="num">&gt; 1600</span> N/m injury zone</span>
+    </div>
+
+    <div class="results" id="resultsBlock">
+      <h2 id="resTitle" class="rail-title">Results <span class="num" id="resSeed"></span></h2>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="runBtn">Run my layout vs empty room</button>
+    </div>
+    <div id="verdict" class="verdict" role="status" aria-live="polite" hidden></div>
+      <table class="table" id="resTable">
+      <caption class="sr-only">Evacuation results on the selected seed. Deltas are against the empty room.</caption>
+      <thead><tr><th scope="col">Layout</th><th scope="col" class="r">Evac time</th><th scope="col" class="r">Peak crush</th><th scope="col" class="r">Injured</th></tr></thead>
+      <tbody id="resBody"></tbody>
+    </table>
+    <p class="hint" id="resNote">Evac time in s, peak crush is the largest smoothed pressure in N/m, injured counts people above 1600 N/m for 0.25 s. One seed is one crowd; the 10-seed proof is in the drawer below.</p>
+    
+    </div>
+  </section>
+
+  <section class="rail evolve-rail" aria-labelledby="evTitle">
+    <h2 id="evTitle" class="rail-title">Beat my layout</h2>
+    <p class="hint tight">Searches doorway-relative barrier placements in real Web Workers. Short search, honest answer: sometimes the empty room wins.</p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="evolveBtn">Evolve layout</button>
+      <button type="button" class="btn" id="stopBtn" hidden>Stop &amp; use best</button>
+    </div>
+    <div id="evolveBox" class="evolve" hidden>
+      <progress id="evolveProg" max="3" value="0" aria-label="Search generation"></progress>
+      <dl class="stats">
+        <div><dt>Generation</dt><dd class="num" id="evGen">0 / 3</dd></div>
+        <div><dt>Candidates tested</dt><dd class="num" id="evCount">0</dd></div>
+        <div><dt>Elapsed</dt><dd class="num" id="evTime">0.0 s</dd></div>
+        <div><dt>Workers</dt><dd class="num" id="evWorkers">0</dd></div>
+      </dl>
+      <p class="hint" id="evMsg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<section id="proof" class="proof" hidden aria-labelledby="proofTitle">
+  <h2 id="proofTitle">Held-out lab proof &amp; model limits</h2>
+  <div class="proof-grid">
+    <div class="proof-main">
+      <h3>Held-out seeds 211&ndash;220, full evacuations, panic speed 2.0 m/s</h3>
+      <p class="hint">Layouts were searched offline on other seeds (1&ndash;3, checked on 11&ndash;13). Seeds 211&ndash;220 were never used to tune anything. Time gain: positive means faster than the empty room. Seeds = how many of 10 seeds beat the empty room.</p>
+      <div class="table-wrap"><table class="table dense" id="proofTable">
+        <caption class="sr-only">Held-out benchmark per venue and objective</caption>
+        <thead><tr><th scope="col">Venue</th><th scope="col">Objective</th><th scope="col">Layout</th><th scope="col" class="r">Time gain</th><th scope="col" class="r">Crush cut</th><th scope="col" class="r">Injured (empty)</th></tr></thead>
+        <tbody id="proofBody"></tbody>
+      </table></div>
+      <ul class="claims">
+        <li><strong>What the data supports:</strong> barriers cut sustained injuries 31&ndash;60% and smoothed peak crush 20&ndash;39% on the Hall, Auditorium and Bend.</li>
+        <li><strong>Balanced mode</strong> also shortened evacuation on jammed layouts: Auditorium 6.7% (9/10 seeds), Bend 5.4% (8/10).</li>
+        <li><strong>Exit-time-only</strong> gains are small and depend on the venue. The Hall gets 2.7% (7/10), below our 5% bar.</li>
+        <li><strong>Concourse Pinch Gate is a negative control.</strong> No objective gave a reliable gain there; the search can and does return the empty room.</li>
+      </ul>
+    </div>
+    <div class="proof-side">
+      <h3>Faster is slower</h3>
+      <figure class="chart">
+        <svg id="curve" viewBox="0 0 360 230" role="img" aria-labelledby="curveT curveD"><title id="curveT">Evacuation time against panic speed</title><desc id="curveD">Empty Standard Hall, 10 seeds. Time falls to a minimum near 2 m/s and rises at higher speeds, while sustained injuries keep rising until about 4 m/s.</desc></svg>
+        <figcaption class="hint">Phase 1 measurement, empty Standard Hall, 10 seeds, 1&ndash;5 m/s. The minimum near 2 m/s is the point of the curve; later engine changes may shift exact values.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <h3>Model limits and departures from Helbing, Farkas &amp; Vicsek (2000)</h3>
+  <ul class="limits">
+    <li>Social-force model with circular agents (radius 0.25&ndash;0.35 m), time step 0.002 s, a seeded noise force of 0.1 m/s&sup2;. All sizes are our choices.</li>
+    <li><strong>Unstuck nudge (not in the paper):</strong> a person who has barely moved for 2 s and is not being crushed gets a 5 m/s&sup2; push for 0.3 s. It frees a stable two-person arch at the door.</li>
+    <li><strong>Injured people keep moving.</strong> In the paper they become obstacles. Here injury is only counted: pressure over 1600 N/m held for 0.25 s.</li>
+    <li>No rising impatience as people wait. Walking direction comes from a shortest-path field with extra cost near obstacles.</li>
+    <li>Barrier search is exploratory: up to 2 round barriers, short budget, one random search seed. It can miss good layouts and it can return noise, which is why it may abstain.</li>
+    <li>Four invented venues, 180&ndash;200 people, one door each. Real venues, real crowds and real fire codes are outside this model. Nothing here is certified life-safety engineering.</li>
+  </ul>
+</section>
+
+<script src="sim/engine.js"></script>
+<script src="sim/presets.js"></script>
+<script src="sim/optimizer.js"></script>
+<script src="ui/proof.js"></script>
+<script src="ui/pool.js"></script>
+<script src="ui/renderer.js"></script>
+<script src="ui/app.js"></script>
+</body>
+</html>
