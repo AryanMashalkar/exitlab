@@ -1,20 +1,22 @@
-✔ same seed gives the same state hash, another seed does not (141.0319ms)
-✔ a lone agent relaxes toward desired speed over tau (177.5413ms)
-✔ overlapping agents push apart and register pressure (181.229ms)
-✔ tangential friction opposes sliding of pressed bodies (367.1796ms)
-✔ a wall stops an agent running into it (184.94ms)
-✔ a pillar stops an agent running into it (187.4219ms)
-✔ flow field routes around a barrier instead of into it (20.7097ms)
-✔ run counts exits and reports stuck agents at the time cap (66.3316ms)
-✔ spawn positions do not depend on the obstacles (79.0145ms)
-✔ a brief contact spike is not a sustained crush injury (186.3545ms)
-✔ an agent squeezed for half a second is a sustained crush injury (183.2514ms)
-✔ the step size can be halved (182.6299ms)
-ℹ tests 12
+✔ same seed gives the same state hash, another seed does not (147.8708ms)
+✔ a lone agent relaxes toward desired speed over tau (184.3314ms)
+✔ overlapping agents push apart and register pressure (185.7516ms)
+✔ tangential friction opposes sliding of pressed bodies (370.2675ms)
+✔ a wall stops an agent running into it (180.1478ms)
+✔ a pillar stops an agent running into it (193.7708ms)
+✔ flow field routes around a barrier instead of into it (20.3922ms)
+✔ run counts exits and reports stuck agents at the time cap (66.407ms)
+✔ spawn positions do not depend on the obstacles (59.6623ms)
+✔ a brief contact spike is not a sustained crush injury (191.857ms)
+✔ an agent squeezed for half a second is a sustained crush injury (182.3792ms)
+✔ the step size can be halved (183.1429ms)
+✔ flow vectors beside the door posts point into the door (44.565ms)
+✔ two agents arched at the door mouth do not stay there for ever (34.9956ms)
+ℹ tests 14
 ℹ suites 0
-ℹ pass 12
+ℹ pass 14
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2030.5169
+ℹ duration_ms 2156.0682
